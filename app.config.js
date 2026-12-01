@@ -27,6 +27,7 @@ module.exports = {
       '@react-native-firebase/app',
       '@react-native-firebase/messaging',
       './plugins/withFirebaseNotificationColorFix.js',
+      './plugins/withAndroidNodePath.js',
       // react-native-firebase's iOS SDK resolves via Swift Package Manager as automatic
       // (non-dynamic) libraries - with the default static pod linkage, each pod that pulls in
       // Firebase embeds its own copy, colliding as duplicate-symbol link errors. Dynamic linkage

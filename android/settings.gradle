@@ -1,0 +1,81 @@
+pluginManagement {
+  // Android Studio GUI daemons often omit Homebrew from PATH, so bare `node` fails.
+  (() -> {
+    def current = System.getenv("PATH") ?: ""
+    def extras = ["/usr/local/bin", "/opt/homebrew/bin"]
+    def missing = extras.findAll { dir ->
+      !current.split(":").contains(dir) && new File(dir).isDirectory()
+    }
+    if (missing.isEmpty()) {
+      return
+    }
+    def newPath = missing.join(":") + ":" + current
+    try {
+      def env = System.getenv()
+      def field = env.getClass().getDeclaredField("m")
+      field.setAccessible(true)
+      field.get(env).put("PATH", newPath)
+    } catch (Throwable ignored) {
+      try {
+        def pe = Class.forName("java.lang.ProcessEnvironment")
+        def theEnvironment = pe.getDeclaredField("theEnvironment")
+        theEnvironment.setAccessible(true)
+        theEnvironment.get(null).put("PATH", newPath)
+        def caseField = pe.getDeclaredField("theCaseInsensitiveEnvironment")
+        caseField.setAccessible(true)
+        def caseMap = caseField.get(null)
+        if (caseMap != null) {
+          caseMap.put("PATH", newPath)
+        }
+      } catch (Throwable ignored2) {
+      }
+    }
+  })()
+
+  def nodeBinary = [
+    System.getenv("NODE_BINARY"),
+    "/usr/local/bin/node",
+    "/opt/homebrew/bin/node",
+    "node"
+  ].find { candidate ->
+    candidate && (candidate == "node" || new File(candidate).exists())
+  }
+
+  def reactNativeGradlePlugin = new File(
+    providers.exec {
+      workingDir(rootDir)
+      commandLine(nodeBinary, "--print", "require.resolve('@react-native/gradle-plugin/package.json', { paths: [require.resolve('react-native/package.json')] })")
+    }.standardOutput.asText.get().trim()
+  ).getParentFile().absolutePath
+  includeBuild(reactNativeGradlePlugin)
+  
+  def expoPluginsPath = new File(
+    providers.exec {
+      workingDir(rootDir)
+      commandLine(nodeBinary, "--print", "require.resolve('expo-modules-autolinking/package.json', { paths: [require.resolve('expo/package.json')] })")
+    }.standardOutput.asText.get().trim(),
+    "../android/expo-gradle-plugin"
+  ).absolutePath
+  includeBuild(expoPluginsPath)
+}
+
+plugins {
+  id("com.facebook.react.settings")
+  id("expo-autolinking-settings")
+}
+
+extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
+  if (System.getenv('EXPO_USE_COMMUNITY_AUTOLINKING') == '1') {
+    ex.autolinkLibrariesFromCommand()
+  } else {
+    ex.autolinkLibrariesFromCommand(expoAutolinking.rnConfigCommand)
+  }
+}
+expoAutolinking.useExpoModules()
+
+rootProject.name = 'AllyDoc'
+
+expoAutolinking.useExpoVersionCatalog()
+
+include ':app'
+includeBuild(expoAutolinking.reactNativeGradlePlugin)
