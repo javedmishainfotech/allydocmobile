@@ -167,7 +167,7 @@ export default function SelfReportedMedicationModal({ visible, doseSpotPatientId
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: 18 + bottomSafe }]}>
           <Toast />

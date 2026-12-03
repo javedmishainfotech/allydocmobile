@@ -65,7 +65,7 @@ export default function InvoiceSheet({ invoice, onClose }) {
   const hasCard = !!(invoice.cardType || invoice.cardLast4 || invoice.gatewayTransId);
 
   return (
-    <Modal visible animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />

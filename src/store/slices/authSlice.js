@@ -130,19 +130,34 @@ export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async () => {
     scheduleProactiveRefresh();
   }
 
-  const [roleName, orgName, isTempPassword, userId, fullName, userType, doseSpotRefrenceId, clinicDoseSpotId] =
-    await Promise.all([
-      getItem('roleName'),
-      getItem('orgName'),
-      getItem('isTempPassword'),
-      getItem('userId'),
-      getItem('fullName'),
-      getItem('userType'),
-      getItem('doseSpotRefrenceId'),
-      // Stored under the backend's own field name (the generic per-field save loop in
-      // loginUser() below) - same key web's own localStorage uses for this.
-      getItem('doseSpotClinicId'),
-    ]);
+  const [
+    roleName,
+    orgName,
+    isTempPassword,
+    userId,
+    fullName,
+    userType,
+    doseSpotRefrenceId,
+    clinicDoseSpotId,
+    idpStatus,
+    tfaStatus,
+  ] = await Promise.all([
+    getItem('roleName'),
+    getItem('orgName'),
+    getItem('isTempPassword'),
+    getItem('userId'),
+    getItem('fullName'),
+    getItem('userType'),
+    getItem('doseSpotRefrenceId'),
+    // Stored under the backend's own field name (the generic per-field save loop in
+    // loginUser() below) - same key web's own localStorage uses for this.
+    getItem('doseSpotClinicId'),
+    // Without these, a restored session (app relaunch) has profile.idpStatus/tfaStatus
+    // undefined until the Identity Proofing screen itself loads and writes through - every
+    // other screen's badge would show stale/blank state until then.
+    getItem('idpStatus'),
+    getItem('tfaStatus'),
+  ]);
 
   // Same role/org gate as login: never restore a session the app has no shell for.
   if (!validateSession({ roleName, userType, orgName }).ok) {
@@ -160,6 +175,8 @@ export const bootstrapAuth = createAsyncThunk('auth/bootstrap', async () => {
       userType: userType || undefined,
       doseSpotRefrenceId: doseSpotRefrenceId || undefined,
       clinicDoseSpotId: clinicDoseSpotId || undefined,
+      idpStatus: idpStatus || undefined,
+      tfaStatus: tfaStatus || undefined,
     },
     orgName,
     isTempPassword: isTempPassword === 'true',

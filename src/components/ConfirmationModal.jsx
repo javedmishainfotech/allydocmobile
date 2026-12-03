@@ -36,7 +36,7 @@ export default function ConfirmationModal({
   const isCancelReasonValid = type === 'cancelled' ? cancelReason.trim().length >= 4 : true;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />

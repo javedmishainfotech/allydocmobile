@@ -70,6 +70,15 @@ export default function RegisterPage({ navigation, route }) {
   const [clinicianType, setClinicianType] = useState(FREELANCE_CLINICIAN);
   const [registered, setRegistered] = useState(null); // { userId, email }
   const [submitting, setSubmitting] = useState(false);
+  const scrollRef = useRef(null);
+
+  // Every step shares one AuthLayout/ScrollView - without this, switching to a much shorter step
+  // (e.g. the final "created" screen, after the taller form/clinic steps) keeps whatever scroll
+  // offset the previous step had, so the new content renders sitting low with a lot of empty
+  // space trailing it instead of appearing at the top.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [step]);
 
   // Port of the web's isEmailRegistered: asks the server whether the typed email is already
   // registered and surfaces the message under the email field. A failed request is ignored on
@@ -312,7 +321,7 @@ export default function RegisterPage({ navigation, route }) {
   );
 
   return (
-    <AuthLayout hideFooter={step === 'otp' || step === 'created'}>
+    <AuthLayout hideFooter={step === 'otp' || step === 'created'} scrollRef={scrollRef}>
           {step === 'form' ? renderForm() : null}
           {step === 'type' ? renderTypeStep() : null}
           {step === 'clinic' ? (
@@ -332,9 +341,9 @@ export default function RegisterPage({ navigation, route }) {
           ) : null}
           {step === 'created' ? (
             <View style={styles.doneWrap}>
-              <MaterialCommunityIcons name="check-circle-outline" size={64} color={colors.accentDark} />
-              <Text style={styles.heading}>Account Created Successfully</Text>
-              <Text style={styles.desc}>Congratulations! Your account has been successfully created.</Text>
+              <MaterialCommunityIcons name="check-circle-outline" size={72} color={colors.accentDark} style={styles.doneIcon} />
+              <Text style={[styles.heading, styles.doneHeading]}>Account Created Successfully</Text>
+              <Text style={[styles.desc, styles.doneDesc]}>Congratulations! Your account has been successfully created.</Text>
               <AuthButton label="Continue to Login" onPress={goToLogin} />
             </View>
           ) : null}
@@ -541,5 +550,11 @@ const styles = StyleSheet.create({
   typeCardActive: { borderColor: colors.accentDark, backgroundColor: colors.hintBg },
   typeTitle: { fontSize: 16, fontWeight: '700', color: colors.heading, marginBottom: 2 },
   typeSub: { fontSize: 13.5, color: colors.bodyText, lineHeight: 18 },
-  doneWrap: { alignItems: 'center', paddingTop: 12 },
+  // Web's auth-success block (newStyle.css): centered, generous image/text/button breathing room
+  // (img margin-bottom 24, text margin-bottom 32 before the button) rather than the tighter
+  // spacing the in-flow steps use.
+  doneWrap: { alignItems: 'center', paddingVertical: 24 },
+  doneIcon: { marginBottom: 20 },
+  doneHeading: { textAlign: 'center' },
+  doneDesc: { textAlign: 'center', marginBottom: 32 },
 });

@@ -225,7 +225,7 @@ export default function PrescriptionBenefitsModal({ visible, patientId, ndc, cur
 
   return (
     <>
-      <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
         <View style={styles.container}>
           <Toast />
           <View style={[styles.header, { paddingTop: insets.top + 16 }]}>

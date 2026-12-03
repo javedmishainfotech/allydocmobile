@@ -499,7 +499,7 @@ function MedicalInfoPanel({ sections }) {
 function FilterSheet({ visible, filterStatus, filterRequired, onChangeStatus, onChangeRequired, onClear, onClose }) {
   const bottomSafe = useBottomSafeSpacing();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <Pressable style={styles.sheetBackdrop} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: 18 + bottomSafe }]}>
@@ -541,7 +541,7 @@ function FilterSheet({ visible, filterStatus, filterRequired, onChangeStatus, on
 function ConfirmSheet({ visible, title, message, confirmText, danger, loading, onCancel, onConfirm }) {
   if (!visible) return null;
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <Toast />
       <Pressable style={styles.sheetBackdrop} onPress={onCancel} />
       <View style={styles.confirmCard}>

@@ -71,7 +71,7 @@ export default function PatientDetailModal({ visible, patientId, patientName, in
   const needsDoseSpotId = ['allergies', 'coverage', 'selfreported', 'rxchange', 'refills', 'history', 'prescriptions'].includes(activeTab);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.screen}>
         <Toast />
         <LinearGradient

@@ -26,7 +26,7 @@ const getSymptomTypeId = (symptom) => (Array.isArray(symptom) ? symptom[0]?.symt
 /** A centred card over a dimmed backdrop - the web's block / warning / review dialogs. */
 function OutcomeDialog({ icon, tone, title, message, children }) {
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => {}}>
+    <Modal visible transparent animationType="fade" onRequestClose={() => {}} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.dialog}>

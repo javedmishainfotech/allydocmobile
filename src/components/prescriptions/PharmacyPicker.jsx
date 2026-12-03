@@ -430,7 +430,7 @@ export default function PharmacyPicker({ doseSpotPatientId, mode = 'select', sel
         </View>
       ) : null}
 
-      <Modal visible={Boolean(removeTarget)} transparent animationType="fade" onRequestClose={() => setRemoveTarget(null)}>
+      <Modal visible={Boolean(removeTarget)} transparent animationType="fade" onRequestClose={() => setRemoveTarget(null)} statusBarTranslucent>
         <Toast />
         <View style={styles.backdrop}>
           <View style={styles.dialog}>

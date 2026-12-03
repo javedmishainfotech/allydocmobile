@@ -24,7 +24,7 @@ const onlyPinDigits = (text) => text.replace(/\D/g, '').slice(0, 4);
  */
 export default function IdpPinModal({ visible, ...formProps }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={formProps.onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={formProps.onClose} statusBarTranslucent>
       <Toast />
       {/* Mounted only while open, so every opening starts with a clean form. */}
       {visible ? <PinForm {...formProps} /> : null}

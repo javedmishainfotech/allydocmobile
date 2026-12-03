@@ -35,7 +35,7 @@ function Field({ label, required, children }) {
  * on iOS needs a nested provider for `useSafeAreaInsets()` to read real (non-zero) insets. */
 export default function SupplyFavoriteModal(props) {
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
+    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose} statusBarTranslucent>
       <SafeAreaProvider>
         <SupplyFavoriteForm {...props} />
       </SafeAreaProvider>

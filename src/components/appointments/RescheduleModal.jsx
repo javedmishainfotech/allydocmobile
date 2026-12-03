@@ -92,7 +92,7 @@ export default function RescheduleModal({ visible, appointmentId, patientId, ini
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose} statusBarTranslucent>
       {/* A Modal renders as its own native window on Android, which sits above the app's root-
           level Toast. Mounting a Toast instance inside each open Modal gives it priority (see
           react-native-toast-message's own ref-priority doc comment), so toasts triggered while

@@ -58,7 +58,7 @@ export default function RxChangeApproveWithChangesModal({ visible, medication, s
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={submitting ? undefined : onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={submitting ? undefined : onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: 18 + bottomSafe }]}>

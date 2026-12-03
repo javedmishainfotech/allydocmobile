@@ -11,7 +11,7 @@ import { adTokens } from '../../theme/colors';
  */
 export default function SubstitutionConfirmationModal({ visible, itemName, onConfirm, onCancel }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.card}>

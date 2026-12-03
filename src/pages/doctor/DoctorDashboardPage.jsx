@@ -14,6 +14,12 @@ import AppointmentInfoButton from '../../components/AppointmentInfoButton';
 import PendingRequestDetailsModal from '../../components/PendingRequestDetailsModal';
 import DoctorProfileModal from '../../components/settings/DoctorProfileModal';
 import { useDockInset } from '../../navigation/DockInsetContext';
+import { IDP_GATED_ROLES } from '../../utils/idpStatus';
+
+// Web: checkAndRedirectToIdp() redirects for any of these three mid-flow statuses - "not_started"
+// gets the full block screen instead (see checkIdpRestriction below), and "idpsuccess" needs no
+// redirect at all.
+const IDP_RESUME_STATUSES = new Set(['started', 'pending', 'idperror']);
 
 // Web reads these with `??` dual-casing fallbacks (see ScheduledAppointmentsTable.jsx)
 // since the API inconsistently cases some fields; mirror that here.
@@ -257,7 +263,7 @@ function RecentAppointmentRow({ item, onView }) {
  */
 export default function DoctorDashboardPage() {
   const dockInset = useDockInset();
-  const { profile } = useAuth();
+  const { profile, updateProfileState } = useAuth();
   const navigation = useNavigation();
   const {
     scheduledRequestList,
@@ -269,18 +275,74 @@ export default function DoctorDashboardPage() {
     refresh,
     acceptRequest,
   } = useDoctorDashboard();
-  const [tfaStatus, setTfaStatus] = useState('');
   const [detailsAppointmentId, setDetailsAppointmentId] = useState(null);
+  // Whether the isFirstVisit/createProfileOpen check below has resolved yet - the dashboard's own
+  // content must not paint even for one frame before this is known, otherwise a first-time doctor
+  // sees the real dashboard flash before Create Profile pops up over it.
+  const [bootChecked, setBootChecked] = useState(false);
   // Web: `isFirstVisit == "true"` opens the blocking Create Profile form on the dashboard.
   const [createProfileOpen, setCreateProfileOpen] = useState(false);
+  // Web: checkAndShowIdpModal() - a doctor whose IDP has never been started is blocked by
+  // IdpRestrictionScreen until they request initiation (or log out), instead of being free to use
+  // the rest of the app with IDP never even started.
+  const [idpRestrictionOpen, setIdpRestrictionOpen] = useState(false);
 
   const doctorId = profile?.userId;
+  const roleName = String(profile?.roleName || '').toLowerCase().trim();
+
+  const checkIdpRestriction = async () => {
+    if (!IDP_GATED_ROLES.has(roleName)) return;
+    const stored = await getItem('idpStatus').catch(() => null);
+    const idpStatus = String(stored || profile?.idpStatus || '').toLowerCase();
+    // Redux's profile.idpStatus is the shared value every badge (header, Settings, More menu)
+    // reads - this mount-time check is already doing a fresh AsyncStorage read for the
+    // block/redirect gate below, so it doubles as the refresh for everyone else too.
+    if (idpStatus) updateProfileState({ idpStatus });
+    setIdpRestrictionOpen(idpStatus === 'not_started');
+    // Web: checkAndRedirectToIdp() - once IDP has actually been started (or errored out) but
+    // hasn't succeeded yet, the Dashboard sends the doctor straight back into the flow instead of
+    // leaving them on the Dashboard with just a status badge. autoResume tells the Identity
+    // Proofing screen to resume at the right step (idpStepCount 1 -> step 3, 2 -> step 4) via
+    // IdentityProofingContext's startFlow(), instead of its normal "always open on overview"
+    // behavior for a manual menu tap.
+    if (IDP_RESUME_STATUSES.has(idpStatus)) {
+      // IdentityProofing is registered from the dynamic, menu-driven `pushedItems` list in
+      // RoleNavigator.jsx (unlike IdpRestriction, which is static JSX) - calling navigate() in
+      // the very same tick this effect runs can beat React Navigation's commit of that screen
+      // into its route table ("NAVIGATE action was not handled by any navigator"). Deferring one
+      // frame gives it time to settle without changing anything else about the flow.
+      requestAnimationFrame(() => {
+        navigation.navigate('IdentityProofing', { autoResume: true });
+      });
+    }
+  };
 
   useEffect(() => {
     if (doctorId) refresh(doctorId);
-    getItem('tfaStatus').then((value) => setTfaStatus((value || '').toLowerCase()));
-    getItem('isFirstVisit').then((value) => setCreateProfileOpen(value === 'true'));
+    getItem('tfaStatus').then((value) => {
+      if (value) updateProfileState({ tfaStatus: value.toLowerCase() });
+    });
+    getItem('isFirstVisit').then(async (value) => {
+      const firstVisit = value === 'true';
+      setCreateProfileOpen(firstVisit);
+      // Awaited - checkIdpRestriction's own getItem('idpStatus') must resolve before bootChecked
+      // flips true, or the dashboard's real content paints first and only swaps to the IDP
+      // restriction screen once this settles a moment later.
+      if (!firstVisit) await checkIdpRestriction();
+      setBootChecked(true);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doctorId, refresh]);
+
+  // Pushed as a real stack screen (RoleNavigator), not a React Native <Modal> - a Modal opens its
+  // own native Android Dialog window, which does not inherit the app's edge-to-edge setup and was
+  // rendering the system status bar as a blank white strip with no icons at all. A plain pushed
+  // screen shares the app's one window, so the status bar behaves exactly like on every other
+  // screen. It also naturally covers the tab bar, since RoleTabs is a sibling screen, not
+  // something this one wraps.
+  useEffect(() => {
+    if (idpRestrictionOpen) navigation.navigate('IdpRestriction');
+  }, [idpRestrictionOpen, navigation]);
 
   const nextAppointment = useMemo(() => {
     const now = Date.now();
@@ -307,7 +369,37 @@ export default function DoctorDashboardPage() {
   const recentAppointmentsPreview = appointmentHistoryList.slice(0, RECENT_APPOINTMENTS_PREVIEW_COUNT);
 
   const isIdpComplete = (profile?.idpStatus || '').toLowerCase() === 'idpsuccess';
-  const isTfaComplete = tfaStatus === 'tfaactivatedsuccess';
+  const isTfaComplete = (profile?.tfaStatus || '').toLowerCase() === 'tfaactivatedsuccess';
+
+  // Nothing below this point may render before isFirstVisit is known - a first-time doctor must
+  // never see even one frame of the real dashboard before Create Profile opens over it.
+  if (!bootChecked) {
+    return (
+      <View style={styles.bootLoading}>
+        <ActivityIndicator size="large" color={adTokens.primary} />
+      </View>
+    );
+  }
+
+  if (createProfileOpen) {
+    return (
+      <DoctorProfileModal
+        visible
+        onClose={() => setCreateProfileOpen(false)}
+        onSaved={checkIdpRestriction}
+      />
+    );
+  }
+
+  // The effect above is already navigating to the IdpRestriction screen - render nothing of the
+  // real dashboard in the meantime so there's no flash of its content during the transition.
+  if (idpRestrictionOpen) {
+    return (
+      <View style={styles.bootLoading}>
+        <ActivityIndicator size="large" color={adTokens.primary} />
+      </View>
+    );
+  }
 
   return (
     <ScrollView
@@ -524,12 +616,12 @@ export default function DoctorDashboardPage() {
         acceptDisabled={acceptingAppointmentId != null}
       />
 
-      <DoctorProfileModal visible={createProfileOpen} onClose={() => setCreateProfileOpen(false)} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  bootLoading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: adTokens.bgBody },
   container: { padding: 16, paddingBottom: 32 },
   flex1: { flex: 1 },
   greeting: { fontSize: 20, fontWeight: '600', color: adTokens.textPrimary },

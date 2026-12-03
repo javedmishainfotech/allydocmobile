@@ -241,7 +241,7 @@ export default function QuestionFormModal({ visible, question, diseaseId, sectio
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.screen}>
         <View style={styles.header}>
           <Text style={styles.title}>{isEdit ? 'Edit Question' : 'Add Question'}</Text>

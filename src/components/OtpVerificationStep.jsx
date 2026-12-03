@@ -5,8 +5,9 @@ import { toast } from '../utils/toast';
 import OtpInput from './OtpInput';
 import AuthButton from './AuthButton';
 
-// Backend OTP validity window (web OTPVerification.jsx): 15 minutes.
-const OTP_VALIDITY_SECONDS = 15 * 60;
+// Must match the backend (web's OTPVerification.jsx cites AuthEmailLinks.cs) and the OTP email
+// wording: both registration and forgot-password OTPs expire after 5 minutes.
+const OTP_VALIDITY_SECONDS = 5 * 60;
 const OTP_LENGTH = 4;
 
 const formatTime = (seconds) =>

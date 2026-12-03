@@ -7,6 +7,7 @@ import { useDoctorsList } from '../../hooks/useDoctorsList';
 import { getAppointmentDisplay } from '../../utils/formatAppointmentDate';
 import StatusBadge from '../StatusBadge';
 import AppointmentInfoButton from '../AppointmentInfoButton';
+import Avatar from '../Avatar';
 import { adTokens } from '../../theme/colors';
 
 const STATUS_FILTERS = [
@@ -70,9 +71,7 @@ export default function DoctorTreatmentPlansTab({ doctorId }) {
               style={styles.row}
               onPress={() => navigation.navigate('TreatmentPlanDetail', { appointmentId: item.appointmentId })}
             >
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{name.slice(0, 1).toUpperCase()}</Text>
-              </View>
+              <Avatar name={name} imageUrl={item.profileImage} size={34} />
               <View style={styles.flex1}>
                 <Text style={styles.name} numberOfLines={1}>{name}</Text>
                 <Text style={styles.meta}>{display.date} · {display.timeWithZone}</Text>
@@ -104,8 +103,6 @@ const styles = StyleSheet.create({
   loader: { marginVertical: 20 },
   emptyText: { fontSize: 13, color: adTokens.textSecondary, paddingVertical: 20, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: adTokens.border, borderRadius: 10, padding: 10, marginBottom: 8 },
-  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: adTokens.gray100, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 13, fontWeight: '700', color: adTokens.textSecondary },
   name: { fontSize: 13, fontWeight: '700', color: adTokens.textPrimary },
   meta: { fontSize: 11, color: adTokens.textSecondary, marginTop: 1 },
 });

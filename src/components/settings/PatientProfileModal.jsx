@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, View, Text, TextInput, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { ActivityIndicator } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import * as ImagePicker from 'expo-image-picker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFormik } from 'formik';
 import { useAuth } from '../../hooks/useAuth';
 import { useProfile } from '../../hooks/useProfile';
@@ -13,7 +14,6 @@ import { getPatientProfileValidationSchema } from '../../utils/validationSchema'
 import { getItem, setItem } from '../../utils/storage';
 import { localDateOnlyToApiString, formatDateLabel } from '../../utils/dateOnly';
 import { IdpSelectField } from '../identityProofing/IdpUi';
-import DatePickerSheet from '../DatePickerSheet';
 import Avatar from '../Avatar';
 import { toast } from '../../utils/toast';
 import { adTokens } from '../../theme/colors';
@@ -117,7 +117,7 @@ function Field({ label, required, error, children }) {
  *
  * @param {{ visible: boolean, edit?: boolean, data?: object, onClose: Function, onSaved?: Function }} props
  */
-export default function PatientProfileModal({ visible, edit = false, data, onClose, onSaved }) {
+function PatientProfileForm({ visible, edit = false, data, onClose, onSaved }) {
   const insets = useSafeAreaInsets();
   const { profile, updateProfileState, logout } = useAuth();
   const { getStates, getCitiesByStateId } = useIdentityProofingApi();
@@ -297,6 +297,11 @@ export default function PatientProfileModal({ visible, edit = false, data, onClo
     if (age) setFieldValue('age', age);
   };
 
+  const onDobChange = (event, date) => {
+    setPicking(false);
+    if (event.type !== 'dismissed' && date) onDobSelect(date);
+  };
+
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -340,10 +345,8 @@ export default function PatientProfileModal({ visible, edit = false, data, onClo
   );
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={edit ? onClose : undefined}>
-      <Toast />
-      <KeyboardAvoidingView style={[styles.screen, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.header}>
+    <KeyboardAvoidingView style={[styles.screen, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.header}>
           <Text style={styles.headerTitle}>{edit ? 'Update' : 'Create'} Profile</Text>
           {edit ? (
             <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="Close">
@@ -406,6 +409,15 @@ export default function PatientProfileModal({ visible, edit = false, data, onClo
               <MaterialCommunityIcons name="calendar-outline" size={18} color={adTokens.textMuted} />
               <Text style={[styles.dateText, !dobDay && styles.placeholder]}>{dobDay ? formatDateLabel(dobDay) : 'Select date'}</Text>
             </Pressable>
+            {picking ? (
+              // No minimumDate/maximumDate: @react-native-community/datetimepicker's Android date
+              // picker attaches a clamping listener (RNDatePickerDialogFragment.java) the moment
+              // EITHER bound is present, and silently defaults the other to Unix epoch (0) if
+              // missing - snapping any pre-1970 selection back to 1 Jan 1970. Leaving both unset
+              // avoids that path entirely; the future-date restriction already lives in
+              // getPatientProfileValidationSchema (DateOfBirth .max(new Date(), ...)) on submit.
+              <DateTimePicker value={dobDay || new Date()} mode="date" onChange={onDobChange} />
+            ) : null}
           </Field>
           <Field label="Age" required error={err('age')}>{numberInput('age', 'Age')}</Field>
           <Field label="Height" required error={err('height')}>{numberInput('height', 'Height')}</Field>
@@ -470,15 +482,21 @@ export default function PatientProfileModal({ visible, edit = false, data, onClo
             <Text style={styles.saveText}>Save Profile</Text>
           </Pressable>
         </ScrollView>
-
-        <DatePickerSheet
-          visible={picking}
-          title="Date of Birth"
-          value={dobDay}
-          onSelect={onDobSelect}
-          onClose={() => setPicking(false)}
-        />
       </KeyboardAvoidingView>
+  );
+}
+
+/** Outer shell: the Modal + a SafeAreaProvider nested inside it (not around it) - on iOS a Modal
+ * renders in its own native window, so useSafeAreaInsets() outside that window returns all-zero
+ * insets, which left this header drawn over the status bar instead of below it. */
+export default function PatientProfileModal(props) {
+  const { visible, edit = false, onClose } = props;
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={edit ? onClose : undefined} statusBarTranslucent>
+      <Toast />
+      <SafeAreaProvider>
+        <PatientProfileForm {...props} />
+      </SafeAreaProvider>
     </Modal>
   );
 }

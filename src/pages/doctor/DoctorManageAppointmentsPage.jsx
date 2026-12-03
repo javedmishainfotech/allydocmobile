@@ -10,6 +10,7 @@ import StatusBadge from '../../components/StatusBadge';
 import AppointmentInfoButton from '../../components/AppointmentInfoButton';
 import InlineCalendar from '../../components/InlineCalendar';
 import AppointmentDetailSheet from '../../components/appointments/AppointmentDetailSheet';
+import Avatar from '../../components/Avatar';
 import { getAppointmentSymptom, getInfoButtonProps } from '../../utils/appointmentFields';
 import { adTokens } from '../../theme/colors';
 import { useDockInset } from '../../navigation/DockInsetContext';
@@ -21,9 +22,7 @@ function AppointmentRow({ item, isSelected, onPress }) {
   const display = getAppointmentDisplay(item);
   return (
     <Pressable style={[styles.row, isSelected && styles.rowSelected]} onPress={onPress}>
-      <View style={styles.rowAvatar}>
-        <Text style={styles.rowAvatarText}>{(item.name || 'P').slice(0, 1).toUpperCase()}</Text>
-      </View>
+      <Avatar name={item.name} imageUrl={item.profileImage} size={38} />
       <View style={styles.flex1}>
         <View style={styles.rowNameLine}>
           <Text style={styles.rowName} numberOfLines={1}>
@@ -264,15 +263,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rowSelected: { borderColor: adTokens.primary, backgroundColor: adTokens.primaryTint },
-  rowAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: adTokens.gray100,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowAvatarText: { fontSize: 14, fontWeight: '700', color: adTokens.textSecondary },
   rowNameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rowName: { fontSize: 13.5, fontWeight: '700', color: adTokens.textPrimary, flexShrink: 1 },
   rowRef: { fontSize: 10.5, color: adTokens.textMuted },

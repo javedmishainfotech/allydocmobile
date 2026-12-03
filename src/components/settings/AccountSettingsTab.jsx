@@ -3,6 +3,7 @@ import { View, Text, TextInput, Pressable, StyleSheet, Alert } from 'react-nativ
 import { ActivityIndicator } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { useAuth } from '../../hooks/useAuth';
 import { useSettings } from '../../hooks/useSettings';
 import { getItem, setItem } from '../../utils/storage';
 import { toast } from '../../utils/toast';
@@ -17,6 +18,7 @@ import { colors, adTokens } from '../../theme/colors';
  */
 export default function AccountSettingsTab({ userId }) {
   const navigation = useNavigation();
+  const { updateProfileState } = useAuth();
   const { resetPin, setPin: setPinApi, updateDoseSpotStatus, requestTfaDeactivation, tfaDeactivate } =
     useSettings();
   const [hasPinSetForTFA, setHasPinSetForTFA] = useState(null);
@@ -44,12 +46,16 @@ export default function AccountSettingsTab({ userId }) {
     ]);
     setHasPinSetForTFA(pinFlag === 'true' || pinFlag === '1');
     setAdminResetPending(resetFlag === 'true' || resetFlag === '1');
-    setTfaStatus((status || '').toLowerCase());
+    const normalizedTfa = (status || '').toLowerCase();
+    setTfaStatus(normalizedTfa);
+    // Redux's profile.tfaStatus is the shared value every other screen's badge reads too.
+    if (normalizedTfa) updateProfileState({ tfaStatus: normalizedTfa });
     setTfaCredentialId(credId || null);
   };
 
   useEffect(() => {
     loadFlags();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openSetPinModal = (mode) => {

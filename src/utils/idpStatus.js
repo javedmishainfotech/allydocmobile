@@ -7,6 +7,14 @@
 
 export const IDP_MAX_ATTEMPTS = 3;
 
+// Web: SideBar.jsx's isLockedItem() / DoctorDashboard's checkAndShowIdpModal() both gate only
+// these two roles - "doctor admin" and "nurse" never go through Identity Proofing at all.
+export const IDP_GATED_ROLES = new Set(['doctor', 'doctor sub']);
+
+export function isIdpComplete(idpStatus) {
+  return String(idpStatus || '').toLowerCase() === 'idpsuccess';
+}
+
 export const IDP_STATUS_CONFIG = {
   not_started: { label: 'Not Started', bgColor: '#6c757d', textColor: '#fff' },
   in_progress: { label: 'In Progress', bgColor: '#ffc107', textColor: '#212529' },

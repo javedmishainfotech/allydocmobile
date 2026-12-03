@@ -49,7 +49,7 @@ export default function PrescriptionDetailModal({ visible, loading, data, pharma
   const name = pick(data, 'DisplayName', 'displayName', 'DrugName') || 'Prescription';
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: 18 + bottomSafe }]}>

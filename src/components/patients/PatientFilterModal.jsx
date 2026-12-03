@@ -56,7 +56,7 @@ export default function PatientFilterModal({ visible, initialFilter, onApply, on
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: 18 + bottomSafe }]}>

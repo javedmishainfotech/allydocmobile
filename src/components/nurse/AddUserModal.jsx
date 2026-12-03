@@ -89,6 +89,7 @@ export default function AddUserModal({ visible, isDoctor, isDoctorAdmin = false,
       transparent
       animationType="slide"
       onRequestClose={formik.isSubmitting ? undefined : handleClose}
+      statusBarTranslucent
     >
       <Toast />
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

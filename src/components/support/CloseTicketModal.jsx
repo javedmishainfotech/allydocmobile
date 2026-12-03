@@ -8,7 +8,7 @@ import { adTokens, colors } from '../../theme/colors';
 /** Port of web's "Mark ticket as closed" modal. */
 export default function CloseTicketModal({ visible, remarks, onChangeRemarks, submitting, onConfirm, onClose }) {
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.box}>

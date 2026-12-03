@@ -251,7 +251,7 @@ export default function ChatWindowPage() {
         </View>
       </View>
 
-      <Modal visible={!!viewerImage} transparent animationType="fade" onRequestClose={() => setViewerImage(null)}>
+      <Modal visible={!!viewerImage} transparent animationType="fade" onRequestClose={() => setViewerImage(null)} statusBarTranslucent>
         <Toast />
         <Pressable style={styles.viewer} onPress={() => setViewerImage(null)}>
           {viewerImage ? <Image source={{ uri: viewerImage }} style={styles.viewerImage} resizeMode="contain" /> : null}

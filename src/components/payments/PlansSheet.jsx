@@ -97,7 +97,7 @@ export default function PlansSheet({
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={isSubmitting ? undefined : onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={isSubmitting ? undefined : onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={isSubmitting ? undefined : onClose} />

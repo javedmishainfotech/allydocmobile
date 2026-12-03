@@ -52,7 +52,7 @@ export default function PrescriptionPrintPreviewModal({ visible, html, onClose }
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={busy ? undefined : onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={busy ? undefined : onClose} statusBarTranslucent>
       <View style={styles.container}>
         <Toast />
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>

@@ -79,7 +79,7 @@ export function NotesField({ value, onChange }) {
 export function SheetShell({ visible, icon = 'pill', title, subtitle, onClose, children, footer }) {
   const bottomSafe = useBottomSafeSpacing();
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.sheet}>

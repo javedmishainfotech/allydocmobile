@@ -40,14 +40,15 @@ export async function verifyResetCode({ id, otpNumber }) {
   }
 }
 
-/** POST /ResetPassword - authorised with the reset token from verifyResetCode, sent as the
- * bare token (no "Bearer " prefix), exactly as the web app does. */
+/** POST /ResetPassword - authorised with the reset token from verifyResetCode. Web's own
+ * Actions.js documents that the backend's JWT middleware only accepts "Bearer <token>" - a bare
+ * token gets a 401 (which is exactly what was happening here: this was sending it bare). */
 export async function resetPassword({ email, password, confirmPassword, resetToken }) {
   try {
     const response = await apiClient.post(
       '/ResetPassword',
       { email, password, confirmPassword },
-      { skipAuthTokenAttach: true, headers: { Authorization: resetToken } },
+      { skipAuthTokenAttach: true, headers: { Authorization: `Bearer ${resetToken}` } },
     );
     return normalizeApiBody(response.data, true);
   } catch (err) {

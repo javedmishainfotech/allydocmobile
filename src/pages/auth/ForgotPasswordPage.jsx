@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Text, StyleSheet, Pressable, View } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../../theme/colors';
@@ -29,6 +29,15 @@ export default function ForgotPasswordPage({ navigation }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [busy, setBusy] = useState(false);
+  const scrollRef = useRef(null);
+
+  // Every step shares one AuthLayout/ScrollView - without this, switching to a much shorter step
+  // (e.g. the final "done" screen, after the taller password step) keeps whatever scroll offset
+  // the previous step had, so the new content renders sitting low with a lot of empty space
+  // trailing it instead of appearing at the top.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [step]);
 
   const goBackToLogin = () => navigation.navigate('Login');
 
@@ -68,7 +77,7 @@ export default function ForgotPasswordPage({ navigation }) {
   };
 
   return (
-    <AuthLayout hideFooter>
+    <AuthLayout hideFooter scrollRef={scrollRef}>
         {step !== 'done' ? (
           <Pressable style={styles.backRow} onPress={goBackToLogin}>
             <Feather name="arrow-left" size={16} color={colors.accentDark} />
@@ -160,9 +169,9 @@ export default function ForgotPasswordPage({ navigation }) {
 
         {step === 'done' ? (
           <View style={styles.doneWrap}>
-            <MaterialCommunityIcons name="check-circle-outline" size={64} color={colors.accentDark} />
-            <Text style={styles.heading}>Password Reset Successfully</Text>
-            <Text style={styles.desc}>Your password has been reset successfully!</Text>
+            <MaterialCommunityIcons name="check-circle-outline" size={72} color={colors.accentDark} style={styles.doneIcon} />
+            <Text style={[styles.heading, styles.doneHeading]}>Password Reset Successfully</Text>
+            <Text style={[styles.desc, styles.doneDesc]}>Your password has been reset successfully!</Text>
             <AuthButton label="Back To Login" onPress={goBackToLogin} />
           </View>
         ) : null}
@@ -176,5 +185,11 @@ const styles = StyleSheet.create({
   heading: { fontSize: 26, fontWeight: '700', color: colors.heading, marginBottom: 6 },
   desc: { fontSize: 14.5, color: colors.bodyText, marginBottom: 22, lineHeight: 20 },
   submitError: { fontSize: 13, color: colors.dangerText, marginTop: 4, marginBottom: 12 },
-  doneWrap: { alignItems: 'center', paddingTop: 12 },
+  // Web's auth-success block (newStyle.css): centered, generous image/text/button breathing room
+  // (img margin-bottom 24, text margin-bottom 32 before the button) rather than the tighter
+  // spacing the in-flow steps use.
+  doneWrap: { alignItems: 'center', paddingVertical: 24 },
+  doneIcon: { marginBottom: 20 },
+  doneHeading: { textAlign: 'center' },
+  doneDesc: { textAlign: 'center', marginBottom: 32 },
 });

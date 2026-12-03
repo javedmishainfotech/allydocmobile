@@ -64,7 +64,7 @@ export default function NewTicketModal({ visible, onClose, onCreated }) {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={closeModal}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={closeModal} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.sheet}>

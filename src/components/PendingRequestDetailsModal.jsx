@@ -6,6 +6,7 @@ import Toast from 'react-native-toast-message';
 import { usePendingRequestDetails } from '../hooks/usePendingRequestDetails';
 import { getAppointmentDisplay } from '../utils/formatAppointmentDate';
 import ConsultQuestionnaireItem from './ConsultQuestionnaireItem';
+import Avatar from './Avatar';
 import { colors, adTokens } from '../theme/colors';
 import { useBottomSafeSpacing } from '../hooks/useBottomSafeSpacing';
 
@@ -108,7 +109,7 @@ export default function PendingRequestDetailsModal({
   const appointmentTimeLabel = appointmentDisplay?.instantMs != null ? appointmentDisplay.timeWithZone : null;
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} transparent>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} transparent statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
@@ -136,11 +137,7 @@ export default function PendingRequestDetailsModal({
           ) : (
             <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
               <View style={styles.patientCard}>
-                <View style={styles.patientAvatar}>
-                  <Text style={styles.patientAvatarText}>
-                    {(details.patientName || 'P').slice(0, 1).toUpperCase()}
-                  </Text>
-                </View>
+                <Avatar name={details.patientName} imageUrl={details.patientImage} size={56} />
                 <View style={styles.flex1}>
                   <Text style={styles.patientName}>{details.patientName || 'Patient'}</Text>
                   {details.patientAge ? (
@@ -319,15 +316,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
   },
-  patientAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: adTokens.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  patientAvatarText: { fontSize: 20, fontWeight: '700', color: adTokens.primaryDark },
   patientName: { fontSize: 17, fontWeight: '700', color: adTokens.textPrimary },
   ageBadge: {
     flexDirection: 'row',

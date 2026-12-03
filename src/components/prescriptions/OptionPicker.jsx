@@ -73,7 +73,7 @@ export default function OptionPicker({ label, value, options, placeholder = 'Sel
       </Pressable>
 
       {open && anchor ? (
-        <Modal visible transparent animationType="fade" onRequestClose={close}>
+        <Modal visible transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
           <Toast />
           <Pressable style={StyleSheet.absoluteFill} onPress={close} />
           <View

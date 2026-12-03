@@ -43,7 +43,7 @@ export default function RemoveSelfReportedMedicationModal({ visible, doseSpotPat
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.card}>

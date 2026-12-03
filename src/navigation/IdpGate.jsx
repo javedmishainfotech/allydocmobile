@@ -5,12 +5,11 @@ import { useAuth } from '../hooks/useAuth';
 import { getItem } from '../utils/storage';
 import { toast } from '../utils/toast';
 import { adTokens } from '../theme/colors';
+import { IDP_GATED_ROLES } from '../utils/idpStatus';
 
 // Port of the check in the web's ProtectedRoutes.jsx: a doctor's routes other than these four
 // (dashboard, identity-proofing, setting, notification) stay locked until Identity Proofing succeeds.
 const IDP_EXEMPT_KEYS = new Set(['DoctorDashboard', 'IdentityProofing', 'DoctorSettings', 'DoctorNotification']);
-// "nurse" and "doctor admin" never go through Identity Proofing; only these two roles are gated.
-const IDP_GATED_ROLES = new Set(['doctor', 'doctor sub']);
 
 export const requiresIdpGate = (itemKey) => !IDP_EXEMPT_KEYS.has(itemKey);
 
@@ -24,7 +23,7 @@ export function withIdpGate(Component) {
 
   function IdpGated(props) {
     const navigation = useNavigation();
-    const { profile } = useAuth();
+    const { profile, updateProfileState } = useAuth();
     const [allowed, setAllowed] = useState(false);
 
     const role = String(profile?.roleName || '').toLowerCase().trim();
@@ -42,6 +41,10 @@ export function withIdpGate(Component) {
           const stored = await getItem('idpStatus').catch(() => null);
           const status = String(stored || profile?.idpStatus || '').toLowerCase();
           if (!active) return;
+          // Redux's profile.idpStatus is the shared value every badge reads - this focus-time
+          // check is already doing a fresh AsyncStorage read for the gate below, so it doubles
+          // as the refresh for everyone else too.
+          if (status) updateProfileState({ idpStatus: status });
           if (status === 'idpsuccess') {
             setAllowed(true);
           } else {
@@ -53,7 +56,7 @@ export function withIdpGate(Component) {
         return () => {
           active = false;
         };
-      }, [gated, navigation, profile?.idpStatus]),
+      }, [gated, navigation, profile?.idpStatus, updateProfileState]),
     );
 
     if (!allowed) {

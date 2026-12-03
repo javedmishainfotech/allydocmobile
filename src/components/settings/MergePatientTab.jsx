@@ -164,7 +164,7 @@ export default function MergePatientTab() {
         </View>
       )}
 
-      <Modal visible={mergeRow != null} transparent animationType="fade" onRequestClose={() => !mergeLoading && setMergeRow(null)}>
+      <Modal visible={mergeRow != null} transparent animationType="fade" onRequestClose={() => !mergeLoading && setMergeRow(null)} statusBarTranslucent>
         <Toast />
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>

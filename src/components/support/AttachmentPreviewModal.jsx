@@ -37,7 +37,7 @@ export default function AttachmentPreviewModal({ attachment, onClose }) {
   }, [attachment]);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.screen}>
         <View style={styles.header}>

@@ -15,7 +15,7 @@ export default function SetPinModal({ visible, mode = 'set', onClose, onSave, is
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.card}>

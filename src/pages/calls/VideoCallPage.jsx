@@ -505,7 +505,7 @@ export default function VideoCallPage() {
         </Pressable>
       </View>
 
-      <Modal visible={peopleOpen} transparent animationType="fade" onRequestClose={() => setPeopleOpen(false)}>
+      <Modal visible={peopleOpen} transparent animationType="fade" onRequestClose={() => setPeopleOpen(false)} statusBarTranslucent>
         <Toast />
         <Pressable style={styles.peopleOverlay} onPress={() => setPeopleOpen(false)}>
           <Pressable style={styles.peopleSheet} onPress={(e) => e.stopPropagation()}>

@@ -22,7 +22,7 @@ export default function QuestionViewModal({ visible, question, onClose }) {
   const showScale = question.type === 'Scale';
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.screen}>
         <View style={styles.header}>

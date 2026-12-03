@@ -434,7 +434,7 @@ export default function PatientPreviewModal({ visible, disease, questions, onClo
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={handleClose} statusBarTranslucent>
       <Toast />
       <View style={styles.screen}>
         <View style={styles.banner}>

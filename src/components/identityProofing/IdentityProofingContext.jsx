@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getItem, setItem } from '../../utils/storage';
+import { useAuth } from '../../hooks/useAuth';
 import { useSettings } from '../../hooks/useSettings';
 import { useIdentityProofingApi } from '../../hooks/useIdentityProofingApi';
 import { toast } from '../../utils/toast';
@@ -33,6 +34,10 @@ const OVERVIEW_ROUTE = { name: 'overview', params: undefined };
 export function IdentityProofingProvider({ children, drawerNavigation }) {
   const { getRegistrationStatus } = useIdentityProofingApi();
   const { updateDoseSpotStatus } = useSettings();
+  // Redux's profile.idpStatus/tfaStatus is the single shared source every other screen
+  // (Dashboard, header, Settings, IdpGate) reads from - every write here must also land there,
+  // or those screens keep showing whatever idpStatus was at login time.
+  const { updateProfileState } = useAuth();
   const [idpStatus, setIdpStatus] = useState('');
   const [idpAttemptCount, setIdpAttemptCount] = useState(0);
   const [idpStepCount, setIdpStepCount] = useState(0);
@@ -62,17 +67,17 @@ export function IdentityProofingProvider({ children, drawerNavigation }) {
       if (storedAttempts) setIdpAttemptCount(parseInt(storedAttempts, 10) || 0);
       if (storedSteps) setIdpStepCount(parseInt(storedSteps, 10) || 0);
 
-      if (storedTfa) {
-        setTfaStatus(storedTfa.toLowerCase());
-      } else {
-        setTfaStatus(normalizedIdp === 'idpsuccess' ? 'not_started' : 'locked');
-      }
+      const normalizedTfa = storedTfa ? storedTfa.toLowerCase() : normalizedIdp === 'idpsuccess' ? 'not_started' : 'locked';
+      setTfaStatus(normalizedTfa);
+      // AsyncStorage is the durable value across app restarts; Redux's profile may still hold
+      // whatever idpStatus/tfaStatus login last saw, so push the freshly-hydrated value in too.
+      updateProfileState({ idpStatus: normalizedIdp || undefined, tfaStatus: normalizedTfa });
       setReady(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [updateProfileState]);
 
   const syncToBackend = useCallback(async (payload) => {
     const userId = await getItem('userId');
@@ -88,21 +93,24 @@ export function IdentityProofingProvider({ children, drawerNavigation }) {
       const normalized = newIdpStatus.toLowerCase();
       setIdpStatus(normalized);
       await setItem('idpStatus', normalized);
+      updateProfileState({ idpStatus: normalized });
 
       const persistedTfa = await getItem('tfaStatus');
       if (normalized === 'idpsuccess') {
         if (!persistedTfa || persistedTfa === 'locked') {
           setTfaStatus('not_started');
           await setItem('tfaStatus', 'not_started');
+          updateProfileState({ tfaStatus: 'not_started' });
         }
       } else if (normalized === 'idperror') {
         setTfaStatus('locked');
         await setItem('tfaStatus', 'locked');
+        updateProfileState({ tfaStatus: 'locked' });
       }
 
       if (sync) await syncToBackend({ processName: 'IDP', text: normalized });
     },
-    [syncToBackend],
+    [syncToBackend, updateProfileState],
   );
 
   const updateIdpAttemptCount = useCallback(
@@ -135,10 +143,11 @@ export function IdentityProofingProvider({ children, drawerNavigation }) {
       const normalized = newStatus.toLowerCase();
       setTfaStatus(normalized);
       await setItem('tfaStatus', normalized);
+      updateProfileState({ tfaStatus: normalized });
 
       if (sync) await syncToBackend({ processName: 'TFA', text: normalized });
     },
-    [syncToBackend],
+    [syncToBackend, updateProfileState],
   );
 
   /**

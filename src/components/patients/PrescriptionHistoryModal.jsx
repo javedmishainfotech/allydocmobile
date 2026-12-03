@@ -43,7 +43,7 @@ export default function PrescriptionHistoryModal({ visible, doseSpotPatientId, p
   }, [visible, doseSpotPatientId, prescriptionId]);
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: 18 + bottomSafe }]}>

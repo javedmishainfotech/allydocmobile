@@ -46,11 +46,11 @@ function DropdownItem({ icon, label, color = adTokens.textPrimary, onPress }) {
  * menu does not always include Identity Proofing, and a doctor must always be able
  * to reach it. `navigation` is the tab screen's own navigation - `navigate` on
  * it bubbles up to the parent stack for the pushed screens. */
-export default function DoctorHeaderRight({ navigation }) {
+export default function DoctorHeaderRight({ navigation, hideIdpShortcut = false }) {
   const { profile, logout } = useAuth();
   const { unreadCount, refreshUnreadCount } = useNotifications();
   const [menuVisible, setMenuVisible] = useState(false);
-  const idpStatus = useIdpStatus(profile?.idpStatus);
+  const idpStatus = useIdpStatus();
 
   // Single shared Redux slice backs both this badge and the Notifications
   // screen, so a count fetched here is already in sync once that screen loads -
@@ -75,7 +75,7 @@ export default function DoctorHeaderRight({ navigation }) {
   // Same rules as the web header: no IDP for the 'doctor admin' role; nothing to open until an
   // admin initiates it (not_started); a green tick when done, a red cross while in progress / failed.
   // Identity Proofing is a doctor-only flow (web Header.jsx: doctor roles, not Doctor Admin, not nurse).
-  const showIdp = roleName === 'doctor' || roleName === 'doctor sub';
+  const showIdp = (roleName === 'doctor' || roleName === 'doctor sub') && !hideIdpShortcut;
   // Settings / Notifications are separate routes per role, so each role's menu stays its own.
   const routeKeys = ROLE_ROUTE_KEYS[normalizeRole(roleName)] || ROLE_ROUTE_KEYS.doctor;
   const idpNotStarted = idpStatus === 'not_started';

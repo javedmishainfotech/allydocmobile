@@ -9,7 +9,7 @@ import { colors, adTokens } from '../../theme/colors';
  * web either, by design - each visit re-confirms). */
 export default function MedicationHistoryConsentModal({ visible, isSubmitting, onConfirm, onCancel }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.card}>

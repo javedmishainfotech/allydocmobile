@@ -125,7 +125,7 @@ export default function EpcsWorkflowModal({ visible, doseSpotPatientId, appointm
   const canSubmitTfa = /^\d{4}$/.test(pin) && /^\d{6}$/.test(otp);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={sending ? undefined : onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={sending ? undefined : onClose} statusBarTranslucent>
       <View style={styles.container}>
         <Toast />
         <View style={[styles.header, { paddingTop: insets.top + 16 }]}>

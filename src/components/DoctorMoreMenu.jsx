@@ -68,8 +68,8 @@ export default function DoctorMoreMenu({ visible, onClose, navigation }) {
   // width (e.g. 31.5%) plus the gaps can add up to more than the row, which pushed
   // the 3rd card onto the next line and left the right side empty.
   const cardWidth = Math.floor((screenWidth - SHEET_PADDING * 2 - GRID_GAP * (COLUMNS - 1)) / COLUMNS);
-  const { profile, logout } = useAuth();
-  const idpStatus = useIdpStatus(profile?.idpStatus);
+  const { logout } = useAuth();
+  const idpStatus = useIdpStatus();
   const [query, setQuery] = useState('');
   const { moreItems } = useDoctorMenu();
 
@@ -102,7 +102,7 @@ export default function DoctorMoreMenu({ visible, onClose, navigation }) {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={close}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={close} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} />

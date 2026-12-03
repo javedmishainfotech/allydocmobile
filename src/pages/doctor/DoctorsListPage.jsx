@@ -4,6 +4,7 @@ import { ActivityIndicator } from 'react-native-paper';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { useAuth } from '../../hooks/useAuth';
 import { useDoctorsList } from '../../hooks/useDoctorsList';
+import Avatar from '../../components/Avatar';
 import { normalizeDoctor, parsePagedListResponse } from '../../utils/patientListUtils';
 import PatientFilterModal, { EMPTY_FREELANCER_PATIENT_FILTER } from '../../components/patients/PatientFilterModal';
 import DoctorDetailModal from '../../components/doctors/DoctorDetailModal';
@@ -52,9 +53,7 @@ function DoctorRow({ doctor, showFeedback, onOpenProfile, onOpenAppointments, on
   return (
     <View style={styles.row}>
       <View style={styles.rowTop}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{doctor.fullName.slice(0, 1).toUpperCase()}</Text>
-        </View>
+        <Avatar name={doctor.fullName} imageUrl={doctor.profilePicture} size={42} />
         <View style={styles.flex1}>
           <Text style={styles.name} numberOfLines={1}>Dr. {doctor.fullName}</Text>
           <Text style={styles.email} numberOfLines={1}>{doctor.email}</Text>
@@ -269,8 +268,6 @@ const styles = StyleSheet.create({
 
   row: { backgroundColor: adTokens.white, borderWidth: 1, borderColor: adTokens.border, borderRadius: 12, padding: 12, marginBottom: 10, gap: 8 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: adTokens.primaryTint, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 15, fontWeight: '700', color: adTokens.primaryDark },
   name: { fontSize: 14, fontWeight: '700', color: adTokens.textPrimary },
   email: { fontSize: 11.5, color: adTokens.textSecondary, marginTop: 2 },
   badgeRow: { flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' },

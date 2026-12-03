@@ -12,6 +12,7 @@ import { usePendingRequestDetails } from '../../hooks/usePendingRequestDetails';
 import { getAppointmentDisplay } from '../../utils/formatAppointmentDate';
 import { getAppointmentSymptom, STATUS_STYLE } from '../../utils/appointmentFields';
 import { useBottomSafeSpacing } from '../../hooks/useBottomSafeSpacing';
+import Avatar from '../Avatar';
 import NotesModal from '../NotesModal';
 import QuestionnaireModal from '../QuestionnaireModal';
 import ConfirmationModal from '../ConfirmationModal';
@@ -137,7 +138,7 @@ export default function AppointmentDetailSheet({ appointmentId, onClose, onChang
 
   return (
     <>
-      <Modal visible={visible} animationType="slide" transparent onRequestClose={() => onClose()}>
+      <Modal visible={visible} animationType="slide" transparent onRequestClose={() => onClose()} statusBarTranslucent>
         <Toast />
         <View style={styles.detailBackdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => onClose()} />
@@ -161,11 +162,7 @@ export default function AppointmentDetailSheet({ appointmentId, onClose, onChang
               ) : (
                 <>
                   <View style={styles.detailHeader}>
-                    <View style={styles.detailAvatar}>
-                      <Text style={styles.detailAvatarText}>
-                        {(appointmentDetails.patientName || 'P').slice(0, 1).toUpperCase()}
-                      </Text>
-                    </View>
+                    <Avatar name={appointmentDetails.patientName} imageUrl={appointmentDetails.patientImage} size={52} />
                     <View>
                       <Text style={styles.detailName}>{appointmentDetails.patientName}</Text>
                       {display?.instantMs != null ? (
@@ -399,15 +396,6 @@ const styles = StyleSheet.create({
   detailCloseButton: { position: 'absolute', right: 0, top: -4 },
 
   detailHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  detailAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: adTokens.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  detailAvatarText: { fontSize: 18, fontWeight: '700', color: adTokens.primaryDark },
   detailName: { fontSize: 16.5, fontWeight: '700', color: adTokens.textPrimary },
   detailDatetime: { fontSize: 12, color: adTokens.textSecondary, marginTop: 2 },
 

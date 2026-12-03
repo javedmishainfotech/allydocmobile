@@ -13,7 +13,9 @@ import DiseaseQuestionnairePage from '../pages/settings/DiseaseQuestionnairePage
 import SupportTicketDetailPage from '../pages/support/SupportTicketDetailPage';
 import BookAppointmentPage from '../pages/patient/BookAppointmentPage';
 import MergePatientTab from '../components/settings/MergePatientTab';
-import { renderStackHeader } from '../components/AppHeader';
+import IdpRestrictionScreen from '../components/identityProofing/IdpRestrictionScreen';
+import AppHeader, { renderStackHeader } from '../components/AppHeader';
+import DoctorHeaderRight from '../components/DoctorHeaderRight';
 import { DoctorMenuContext } from './DoctorMenuContext';
 import {
   ROLE_ROUTE_KEYS,
@@ -100,14 +102,42 @@ export default function RoleNavigator() {
         }}
       >
         <Stack.Screen name="RoleTabs" component={RoleTabsNavigator} options={{ headerShown: false }} />
-        {pushedItems.map((item) => (
-          <Stack.Screen
-            key={item.key}
-            name={item.key}
-            component={getMenuScreenComponent(item)}
-            options={{ title: item.title }}
-          />
-        ))}
+        {/* Doctor Dashboard navigates here once idpStatus is "not_started" - no gesture/back out,
+            it's the sole reachable screen until the doctor requests IDP initiation or logs out. */}
+        <Stack.Screen
+          name="IdpRestriction"
+          component={IdpRestrictionScreen}
+          options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }}
+        />
+        {pushedItems.map((item) =>
+          item.key === 'IdentityProofing' ? (
+            // Custom header (not the shared renderStackHeader): the Notification bell and
+            // profile/Settings menu need to stay reachable from here too, same as every tab
+            // screen - the IDP shortcut button is redundant on its own destination, so it's
+            // hidden via hideIdpShortcut.
+            <Stack.Screen
+              key={item.key}
+              name={item.key}
+              component={getMenuScreenComponent(item)}
+              options={{
+                header: ({ navigation, back }) => (
+                  <AppHeader
+                    title={back ? item.title : undefined}
+                    onBack={back ? navigation.goBack : undefined}
+                    right={<DoctorHeaderRight navigation={navigation} hideIdpShortcut />}
+                  />
+                ),
+              }}
+            />
+          ) : (
+            <Stack.Screen
+              key={item.key}
+              name={item.key}
+              component={getMenuScreenComponent(item)}
+              options={{ title: item.title }}
+            />
+          ),
+        )}
         {/* Shared by every role: opened from the appointment and treatment-plan lists. */}
         <Stack.Screen name="TreatmentPlanDetail" component={TreatmentPlanDetailPage} options={{ title: 'Treatment Plan' }} />
         <Stack.Screen name="BookAppointment" component={BookAppointmentPage} options={{ title: 'Book Appointment' }} />

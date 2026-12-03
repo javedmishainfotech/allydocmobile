@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { ActivityIndicator } from 'react-native-paper';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { useSettings } from '../../hooks/useSettings';
+import Avatar from '../Avatar';
 import DocumentPreviewModal from '../DocumentPreviewModal';
 import RingtoneSelector from './RingtoneSelector';
 import { adTokens } from '../../theme/colors';
@@ -76,9 +77,7 @@ export default function ProfileTab({ userId }) {
   return (
     <View>
       <View style={styles.headerCard}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{(details.fullName || 'D').slice(0, 1).toUpperCase()}</Text>
-        </View>
+        <Avatar name={details.fullName} imageUrl={details.profileImage} size={56} />
         <View style={styles.flex1}>
           <Text style={styles.name}>{details.fullName}</Text>
           <Text style={styles.email}>{details.email}</Text>
@@ -179,15 +178,6 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     ...adTokens.cardShadow,
   },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: adTokens.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontSize: 20, fontWeight: '700', color: adTokens.primaryDark },
   name: { fontSize: 16.5, fontWeight: '700', color: adTokens.textPrimary },
   email: { fontSize: 12.5, color: adTokens.textSecondary, marginTop: 2 },
   phone: { fontSize: 12.5, color: adTokens.textSecondary, marginTop: 1 },

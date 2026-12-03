@@ -13,6 +13,10 @@ const PAYMENT_URL = process.env.ALLYDOC_PAYMENT_URL || 'https://test.authorize.n
 // chat image uploads go to `<url>/api/chatroom/UploadFiles`.
 const SIGNALR_URL = process.env.ALLYDOC_SIGNALR_URL || 'https://allydocsignalrapi-prod.digitalnoticeboard.biz';
 
+// The web app's own hosting domain (src/constants/legalLinks.js) - where Terms & Conditions,
+// Privacy Policy, Contact Us, FAQ and Refund Policy are served from, opened in-app via WebView.
+const WEB_APP_BASE_URL = process.env.ALLYDOC_WEB_APP_BASE_URL || 'https://allydoc-app-dev.digitalnoticeboard.biz';
+
 module.exports = {
   ...appJson,
   expo: {
@@ -40,6 +44,7 @@ module.exports = {
       apiBaseUrl: API_BASE_URL,
       paymentUrl: PAYMENT_URL,
       signalRUrl: SIGNALR_URL,
+      webAppBaseUrl: WEB_APP_BASE_URL,
     },
   },
 };

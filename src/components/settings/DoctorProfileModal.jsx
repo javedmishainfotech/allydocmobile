@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, View, Text, TextInput, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { ActivityIndicator } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFormik } from 'formik';
 import { useAuth } from '../../hooks/useAuth';
 import { useProfile } from '../../hooks/useProfile';
@@ -14,7 +15,6 @@ import { getDoctorProfileValidationSchema } from '../../utils/validationSchema';
 import { setItem } from '../../utils/storage';
 import { localDateOnlyToApiString, formatDateLabel } from '../../utils/dateOnly';
 import { IdpSelectField } from '../identityProofing/IdpUi';
-import DatePickerSheet from '../DatePickerSheet';
 import Avatar from '../Avatar';
 import { toast } from '../../utils/toast';
 import { adTokens } from '../../theme/colors';
@@ -106,7 +106,7 @@ function FileRow({ file, onRemove }) {
  * (`{false && !edit && (...)}` - never renders). Both match web's actual behaviour by being absent
  * here too, not a gap.
  */
-export default function DoctorProfileModal({ visible, edit = false, data, onClose, onSaved }) {
+function DoctorProfileForm({ visible, edit = false, data, onClose, onSaved }) {
   const insets = useSafeAreaInsets();
   const { profile, updateProfileState, logout } = useAuth();
   const { getStates, getCitiesByStateId } = useIdentityProofingApi();
@@ -165,6 +165,11 @@ export default function DoctorProfileModal({ visible, edit = false, data, onClos
     validationSchema: getDoctorProfileValidationSchema(edit, isNurse),
     onSubmit: async (values, { setSubmitting }) => {
       const formData = new FormData();
+      // Web's CreateProfile.jsx sends these alongside the editable fields - without UserId the
+      // backend can't match the submission to the logged-in account at all (`CreateProfileV4`
+      // returns "User not found"); IsFirstVisit is the create-only directive that flips the flag.
+      formData.append('UserId', String(profile?.userId ?? ''));
+      if (!edit) formData.append('IsFirstVisit', 'false');
       const phone = normalizePhoneForApi(values.PhoneNo);
       const submission = { ...values, primaryPhone: phone };
       if (values.isClinicianAddress) submission.deaState = values.state;
@@ -318,6 +323,11 @@ export default function DoctorProfileModal({ visible, edit = false, data, onClos
     if (age) setFieldValue('age', age);
   };
 
+  const onDobChange = (event, date) => {
+    setDatePickerOpen(false);
+    if (event.type !== 'dismissed' && date) onDobSelect(date);
+  };
+
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -360,10 +370,8 @@ export default function DoctorProfileModal({ visible, edit = false, data, onClos
   );
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={edit ? onClose : undefined}>
-      <Toast />
-      <KeyboardAvoidingView style={[styles.screen, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.header}>
+    <KeyboardAvoidingView style={[styles.screen, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.header}>
           <Text style={styles.headerTitle}>{edit ? 'Update' : 'Create'} Profile</Text>
           {edit ? (
             <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="Close">
@@ -410,6 +418,15 @@ export default function DoctorProfileModal({ visible, edit = false, data, onClos
               <MaterialCommunityIcons name="calendar-outline" size={18} color={adTokens.textMuted} />
               <Text style={[styles.dateText, !dobDay && styles.placeholder]}>{dobDay ? formatDateLabel(dobDay) : 'Select date'}</Text>
             </Pressable>
+            {datePickerOpen ? (
+              // No minimumDate/maximumDate: @react-native-community/datetimepicker's Android date
+              // picker attaches a clamping listener (RNDatePickerDialogFragment.java) the moment
+              // EITHER bound is present, and silently defaults the other to Unix epoch (0) if
+              // missing - snapping any pre-1970 selection back to 1 Jan 1970. Leaving both unset
+              // avoids that path entirely; the future-date restriction already lives in
+              // getDoctorProfileValidationSchema (dateOfBirth .max(new Date(), ...)) on submit.
+              <DateTimePicker value={dobDay || new Date()} mode="date" onChange={onDobChange} />
+            ) : null}
           </Field>
           <Field label="Age">
             <TextInput style={[styles.input, styles.disabled]} value={values.age} editable={false} />
@@ -491,9 +508,21 @@ export default function DoctorProfileModal({ visible, edit = false, data, onClos
             <Text style={styles.saveText}>Save Profile</Text>
           </Pressable>
         </ScrollView>
-
-        <DatePickerSheet visible={datePickerOpen} title="Date of Birth" value={dobDay} onSelect={onDobSelect} onClose={() => setDatePickerOpen(false)} />
       </KeyboardAvoidingView>
+  );
+}
+
+/** Outer shell: the Modal + a SafeAreaProvider nested inside it (not around it) - on iOS a Modal
+ * renders in its own native window, so useSafeAreaInsets() outside that window returns all-zero
+ * insets, which left this header drawn over the status bar instead of below it. */
+export default function DoctorProfileModal(props) {
+  const { visible, edit = false, onClose } = props;
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={edit ? onClose : undefined} statusBarTranslucent>
+      <Toast />
+      <SafeAreaProvider>
+        <DoctorProfileForm {...props} />
+      </SafeAreaProvider>
     </Modal>
   );
 }

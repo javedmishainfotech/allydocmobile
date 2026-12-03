@@ -7,6 +7,7 @@ import { getAppointmentDisplay } from '../../utils/formatAppointmentDate';
 import StatusBadge from '../../components/StatusBadge';
 import AppointmentInfoButton from '../../components/AppointmentInfoButton';
 import AssignDoctorModal from '../../components/nurse/AssignDoctorModal';
+import Avatar from '../../components/Avatar';
 import { adTokens } from '../../theme/colors';
 import { useDockInset } from '../../navigation/DockInsetContext';
 
@@ -71,13 +72,13 @@ export default function NursePendingAppointmentsPage() {
           }
           renderItem={({ item }) => {
             const patientName = item.name?.trim() || 'Patient';
+            // Web checks all three field names here (NurseDashboard/PendingAppointments/index.jsx).
+            const patientImage = item.profileImage || item.profilePicture || item.patientProfileImage;
             const display = getAppointmentDisplay(item);
             return (
               <View style={styles.row}>
                 <View style={styles.rowTop}>
-                  <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{patientName.slice(0, 1).toUpperCase()}</Text>
-                  </View>
+                  <Avatar name={patientName} imageUrl={patientImage} size={42} />
                   <View style={styles.flex1}>
                     <Text style={styles.patientName}>{patientName}</Text>
                     {item.consultReason ? (
@@ -158,8 +159,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: adTokens.gray100, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 15, fontWeight: '700', color: adTokens.textSecondary },
   patientName: { fontSize: 14, fontWeight: '700', color: adTokens.textPrimary },
   consultBadge: { alignSelf: 'flex-start', backgroundColor: adTokens.infoLight, borderRadius: 6, paddingVertical: 2, paddingHorizontal: 8, marginTop: 4 },
   consultBadgeText: { fontSize: 11, color: adTokens.infoDark, fontWeight: '600' },

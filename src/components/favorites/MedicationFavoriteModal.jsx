@@ -43,7 +43,7 @@ function Field({ label, required, children }) {
  */
 export default function MedicationFavoriteModal(props) {
   return (
-    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose}>
+    <Modal visible={props.visible} animationType="slide" onRequestClose={props.onClose} statusBarTranslucent>
       <SafeAreaProvider>
         <MedicationFavoriteForm {...props} />
       </SafeAreaProvider>

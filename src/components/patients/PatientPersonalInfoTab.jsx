@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { usePatients } from '../../hooks/usePatients';
 import { useProfile } from '../../hooks/useProfile';
 import OptionPicker from '../prescriptions/OptionPicker';
+import Avatar from '../Avatar';
 import { toast } from '../../utils/toast';
 import { adTokens } from '../../theme/colors';
 
@@ -191,9 +192,7 @@ export default function PatientPersonalInfoTab({ patientId, onDoseSpotIdResolved
         </View>
 
         <View style={styles.identityRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{fullName.slice(0, 1).toUpperCase()}</Text>
-          </View>
+          <Avatar name={fullName} imageUrl={details.profileImage} size={56} />
           <View style={styles.flex1}>
             <Text style={styles.name}>{fullName}</Text>
             <Text style={styles.patientIdText}>Patient ID: P{patientId}</Text>
@@ -348,8 +347,6 @@ const styles = StyleSheet.create({
   saveButtonText: { fontSize: 11.5, fontWeight: '700', color: adTokens.white },
 
   identityRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14 },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: adTokens.primaryTint, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 20, fontWeight: '700', color: adTokens.primaryDark },
   name: { fontSize: 17, fontWeight: '700', color: adTokens.textPrimary },
   patientIdText: { fontSize: 12.5, color: adTokens.textSecondary, marginTop: 2 },
 

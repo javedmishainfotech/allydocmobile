@@ -31,7 +31,7 @@ export default function DoctorDetailModal({ visible, doctorId, doctorName, showF
   ];
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.container}>
         <LinearGradient

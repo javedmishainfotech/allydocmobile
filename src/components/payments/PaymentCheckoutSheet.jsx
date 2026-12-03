@@ -109,7 +109,7 @@ export default function PaymentCheckoutSheet({ visible, token, fallbackType = nu
   const resultConfig = getPaymentResultConfig(success ? 'success' : 'failure', resolvedType);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={phase === 'paying' ? onCancel : undefined}>
+    <Modal visible={visible} animationType="slide" onRequestClose={phase === 'paying' ? onCancel : undefined} statusBarTranslucent>
       <Toast />
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         {phase === 'paying' ? (

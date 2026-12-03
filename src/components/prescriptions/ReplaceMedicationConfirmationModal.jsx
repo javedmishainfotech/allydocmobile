@@ -6,7 +6,7 @@ import { adTokens } from '../../theme/colors';
 /** Port of AllyDocReactApp's ReplaceMedicationConfirmationModal.jsx. */
 export default function ReplaceMedicationConfirmationModal({ visible, onConfirm, onCancel }) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.card}>

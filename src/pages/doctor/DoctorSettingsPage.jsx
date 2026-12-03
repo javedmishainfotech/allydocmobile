@@ -9,6 +9,9 @@ import AssignDiseaseTab from '../../components/settings/AssignDiseaseTab';
 import ClinicAvailableHoursTab from '../../components/settings/ClinicAvailableHoursTab';
 import SettingsTabsLayout from '../../components/settings/SettingsTabsLayout';
 import LegalSupportLinks from '../../components/LegalSupportLinks';
+import { IDP_GATED_ROLES, isIdpComplete } from '../../utils/idpStatus';
+
+const ALWAYS_UNLOCKED_TABS = new Set(['profile', 'security']);
 
 // Exact tab set/order for the Freelancer Doctor variant (AllyDocReactApp's Settings/index.jsx
 // tabs array), plus a mobile-only "Legal & Support" tab (Terms/Privacy/Contact/FAQ/Refund) -
@@ -59,9 +62,21 @@ export default function DoctorSettingsPage() {
     getItem('isAdmin').then(setIsAdmin);
   }, []);
 
+  const roleName = String(profile?.roleName || '').toLowerCase().trim();
+  // Identity proofing gate: My Profile and Change Password stay open, every other tab is locked
+  // until idpStatus is "idpsuccess" - same role split as IdpGate.jsx / DoctorDashboardPage's own
+  // IDP_GATED_ROLES ("doctor admin" and "nurse" never go through IDP at all). profile.idpStatus
+  // is the single shared Redux value every other screen's badge reads too - no separate
+  // AsyncStorage read needed here anymore.
+  const idpGated = IDP_GATED_ROLES.has(roleName) && !isIdpComplete(profile?.idpStatus);
+  const tabs = tabsForRole(profile?.roleName, profile?.userType, isAdmin).map((tab) => ({
+    ...tab,
+    locked: idpGated && !ALWAYS_UNLOCKED_TABS.has(tab.key),
+  }));
+
   return (
     <SettingsTabsLayout
-      tabs={tabsForRole(profile?.roleName, profile?.userType, isAdmin)}
+      tabs={tabs}
       renderTab={(tab) => {
         if (tab === 'profile') return <ProfileTab userId={profile?.userId} />;
         if (tab === 'security') return <ChangePasswordTab />;

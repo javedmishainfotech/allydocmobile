@@ -65,7 +65,7 @@ export default function ReviewSheet({ visible, appointment, isEdit = false, init
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={saving ? undefined : onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={saving ? undefined : onClose} statusBarTranslucent>
       <Toast />
       <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.backdrop}>

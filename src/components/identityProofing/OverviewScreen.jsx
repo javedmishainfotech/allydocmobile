@@ -82,8 +82,12 @@ export default function OverviewScreen() {
     if (!ready) return undefined;
     let cancelled = false;
     (async () => {
-      const message = await checkRegistrationStatus();
-      if (!cancelled && message) setStatusAlertSource({ id: Date.now(), variant: 'success', message });
+      try {
+        const message = await checkRegistrationStatus();
+        if (!cancelled && message) setStatusAlertSource({ id: Date.now(), variant: 'success', message });
+      } catch (err) {
+        if (!cancelled) console.error('[identityProofing] checkRegistrationStatus failed:', err);
+      }
     })();
     return () => {
       cancelled = true;

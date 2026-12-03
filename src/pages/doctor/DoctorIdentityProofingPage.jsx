@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { IdentityProofingProvider, useIdentityProofing } from '../../components/identityProofing/IdentityProofingContext';
 import { IdpPill } from '../../components/identityProofing/IdpUi';
+import { toast } from '../../utils/toast';
 import OverviewScreen from '../../components/identityProofing/OverviewScreen';
 import Step1Begin from '../../components/identityProofing/Step1Begin';
 import Step2Consent from '../../components/identityProofing/Step2Consent';
@@ -75,9 +76,26 @@ function renderRoute(route) {
   }
 }
 
-function IdentityProofingContent() {
+// Web: checkAndRedirectToIdp() bounces the doctor back here on every navigation attempt while IDP
+// is mid-flow - matched here via a `beforeRemove` guard that blocks leaving this screen entirely
+// (hardware back, the header's back arrow, a swipe-back gesture) for as long as this is true.
+// "not_started" is excluded - that status gets its own full-app block screen instead.
+const IDP_LOCKED_STATUSES = new Set(['started', 'pending', 'idperror']);
+
+function IdentityProofingContent({ autoResume }) {
   const navigation = useNavigation();
-  const { route, canGoBack, goBack, goToOverview, replace, idpDisplayStatus, tfaDisplayStatus } = useIdentityProofing();
+  const { route, canGoBack, goBack, goToOverview, replace, startFlow, idpStatus, idpDisplayStatus, tfaDisplayStatus } =
+    useIdentityProofing();
+  const isIdpLocked = IDP_LOCKED_STATUSES.has(idpStatus);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (!isIdpLocked) return;
+      e.preventDefault();
+      toast.info('Complete identity proofing to continue.');
+    });
+    return unsubscribe;
+  }, [navigation, isIdpLocked]);
 
   // Step n goes back to step n-1 (step 1 back to the overview); everything else pops the stack.
   const handleBack = useCallback(() => {
@@ -100,11 +118,21 @@ function IdentityProofingContent() {
     return () => subscription.remove();
   }, [canGoBack, handleBack]);
 
-  // The drawer keeps this screen mounted, so a tap on "Identity Proofing" starts back at the overview, like the web link does.
+  // The drawer keeps this screen mounted, so a tap on "Identity Proofing" starts back at the
+  // overview, like the web link does - UNLESS the Dashboard sent us here via autoResume (web:
+  // checkAndRedirectToIdp()), in which case we resume mid-flow at the right step instead. The
+  // param is cleared right after use so a later plain re-focus falls back to the overview again.
   useEffect(() => {
-    const unsubscribe = navigation.addListener('focus', goToOverview);
+    const unsubscribe = navigation.addListener('focus', () => {
+      if (autoResume) {
+        startFlow().catch((err) => console.error('[identityProofing] startFlow failed:', err));
+        navigation.setParams({ autoResume: undefined });
+      } else {
+        goToOverview();
+      }
+    });
     return unsubscribe;
-  }, [navigation, goToOverview]);
+  }, [navigation, goToOverview, startFlow, autoResume]);
 
   const { title, crumb } = getHeading(route);
 
@@ -148,11 +176,12 @@ function IdentityProofingContent() {
  */
 export default function DoctorIdentityProofingPage() {
   const navigation = useNavigation();
+  const { params } = useRoute();
   return (
     // This screen is a route on the doctor stack now (no drawer above it), so
     // its own navigation reaches Dashboard / Settings by name.
     <IdentityProofingProvider drawerNavigation={navigation}>
-      <IdentityProofingContent />
+      <IdentityProofingContent autoResume={Boolean(params?.autoResume)} />
     </IdentityProofingProvider>
   );
 }

@@ -17,7 +17,7 @@ import { IN_APP_LEGAL_PAGES } from '../constants/legalLinks';
  * form/footer area below it scrolls - callers should not wrap this in their
  * own ScrollView.
  */
-export default function AuthLayout({ children, hideFooter = false }) {
+export default function AuthLayout({ children, hideFooter = false, scrollRef }) {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
 
@@ -36,6 +36,7 @@ export default function AuthLayout({ children, hideFooter = false }) {
           here because edge-to-edge breaks Android's automatic window resize on keyboard open -
           this scrolls the focused field above the keyboard itself instead of relying on that. */}
       <KeyboardAwareScrollView
+        ref={scrollRef}
         style={styles.scrollArea}
         contentContainerStyle={[styles.page, { paddingBottom: 24 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"

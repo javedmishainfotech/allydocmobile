@@ -9,7 +9,7 @@ export default function PrescriptionActionModal({ visible, name, mode, comment, 
   const isCancel = mode === 'cancel';
   const blocked = submitting || (isCancel && !comment.trim());
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.box}>

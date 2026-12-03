@@ -6,6 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNursePendingAppointments } from '../../hooks/useNursePendingAppointments';
 import { getAppointmentDisplay } from '../../utils/formatAppointmentDate';
 import StatusBadge from '../StatusBadge';
+import Avatar from '../Avatar';
 import { toast } from '../../utils/toast';
 import { adTokens } from '../../theme/colors';
 import { useBottomSafeSpacing } from '../../hooks/useBottomSafeSpacing';
@@ -53,6 +54,8 @@ export default function AssignDoctorModal({ visible, appointment, onClose, onAss
   );
 
   const patientName = appointment?.name?.trim() || 'Patient';
+  // Web checks all three field names here (NurseDashboard/PendingAppointments/index.jsx).
+  const patientImage = appointment?.profileImage || appointment?.profilePicture || appointment?.patientProfileImage;
   const consultReason = appointment?.consultReason || null;
   const appointmentStatus = appointment?.appointmentStatus || null;
   const display = getAppointmentDisplay(appointment);
@@ -73,7 +76,7 @@ export default function AssignDoctorModal({ visible, appointment, onClose, onAss
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={submitting ? undefined : onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={submitting ? undefined : onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
@@ -86,9 +89,7 @@ export default function AssignDoctorModal({ visible, appointment, onClose, onAss
 
           <ScrollView contentContainerStyle={styles.body}>
             <View style={styles.patientRow}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{patientName.slice(0, 1).toUpperCase()}</Text>
-              </View>
+              <Avatar name={patientName} imageUrl={patientImage} size={44} />
               <View style={styles.flex1}>
                 <Text style={styles.patientName}>{patientName}</Text>
                 <Text style={styles.metaText}>Consult reason: {consultReason || '-'}</Text>
@@ -191,15 +192,6 @@ const styles = StyleSheet.create({
   body: { padding: 16, gap: 12 },
   flex1: { flex: 1 },
   patientRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: adTokens.gray100,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontSize: 16, fontWeight: '700', color: adTokens.textSecondary },
   patientName: { fontSize: 14.5, fontWeight: '700', color: adTokens.textPrimary },
   metaText: { fontSize: 12, color: adTokens.textSecondary, marginTop: 2 },
   sectionLabel: { fontSize: 13.5, fontWeight: '700', color: adTokens.textPrimary, marginTop: 4 },

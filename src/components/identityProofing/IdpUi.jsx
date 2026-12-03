@@ -45,26 +45,29 @@ export function IdpScreen({ children, footer, refreshControl, contentStyle }) {
   const [windowTop, setWindowTop] = useState(0);
 
   return (
-    <KeyboardAvoidingView
+    // KeyboardAvoidingView is a class component that doesn't forward its ref to the underlying
+    // native view - a ref on it gives back the component instance, which has no measureInWindow,
+    // so the measuring ref/onLayout sit on this plain View wrapper instead, a real host component.
+    <View
       ref={containerRef}
       style={styles.flex1}
-      behavior="padding"
-      keyboardVerticalOffset={windowTop}
       onLayout={() => containerRef.current?.measureInWindow((_x, y) => setWindowTop(y || 0))}
     >
-      <ScrollView
-        style={styles.flex1}
-        contentContainerStyle={[styles.screenContent, contentStyle]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        refreshControl={refreshControl}
-      >
-        {children}
-      </ScrollView>
-      {footer ? (
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>{footer}</View>
-      ) : null}
-    </KeyboardAvoidingView>
+      <KeyboardAvoidingView style={styles.flex1} behavior="padding" keyboardVerticalOffset={windowTop}>
+        <ScrollView
+          style={styles.flex1}
+          contentContainerStyle={[styles.screenContent, contentStyle]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={refreshControl}
+        >
+          {children}
+        </ScrollView>
+        {footer ? (
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>{footer}</View>
+        ) : null}
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -335,7 +338,7 @@ export function IdpSelectField({
       </Pressable>
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
         <Toast />
         <Pressable style={styles.sheetBackdrop} onPress={close} />
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>

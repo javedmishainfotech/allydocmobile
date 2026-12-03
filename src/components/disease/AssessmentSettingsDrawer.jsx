@@ -37,7 +37,7 @@ export default function AssessmentSettingsDrawer({ visible, disease, saving, onS
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={saving ? undefined : onClose} transparent>
+    <Modal visible={visible} animationType="slide" onRequestClose={saving ? undefined : onClose} transparent statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.sheet}>

@@ -1,25 +1,61 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, useWindowDimensions, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, ScrollView, useWindowDimensions, StyleSheet, Linking } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import SearchableDropdown from './SearchableDropdown';
 import { useBooking } from '../../hooks/useBooking';
 import { Card, ButtonRow, ErrorText, LoadingBlock, PrimaryButton, SecondaryButton, StepHeader, soloButtonStyle } from './BookingUi';
 import { toast } from '../../utils/toast';
 import { adTokens } from '../../theme/colors';
+import { IN_APP_LEGAL_PAGES, WEB_APP_BASE_URL } from '../../constants/legalLinks';
 
 // The first steps of the booking flow (web: BookingConsentStep, Step1, MedicalInfoStep,
 // BookingResumePrompt, Step5).
 
+const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+
+// RN's URL polyfill has no `.origin` (same workaround LegalWebViewScreen.jsx uses).
+const getOrigin = (value) => String(value || '').match(/^[a-z][a-z0-9+.-]*:\/\/[^/]+/i)?.[0] || null;
+const WEB_APP_ORIGIN = getOrigin(WEB_APP_BASE_URL);
+// The exact starting document - loaded via source.baseUrl below so relative hrefs in the admin's
+// HTML (e.g. "/terms-and-conditions") resolve against our own domain instead of failing to load.
+const INITIAL_LOAD_URLS = new Set([WEB_APP_BASE_URL, `${WEB_APP_BASE_URL}/`]);
+
+const resolveLegalTitle = (url) => Object.values(IN_APP_LEGAL_PAGES).find((page) => page.url === url)?.title || 'AllyDoc';
+
+/** Wraps any plain-text email address in the admin-published consent HTML with a mailto: link, so
+ * it is tappable even if the super admin's editor didn't insert a link itself - the wording (and
+ * any email it contains) is edited dynamically, so this can't rely on authored markup. Only text
+ * nodes are touched: tag/attribute content and anything already inside an <a> are left alone, so
+ * an existing mailto link isn't double-wrapped. */
+const autoLinkEmails = (html) => {
+  if (!html) return html;
+  let anchorDepth = 0;
+  return html
+    .split(/(<[^>]*>)/g)
+    .map((part) => {
+      if (part.startsWith('<')) {
+        if (/^<a[\s>]/i.test(part)) anchorDepth += 1;
+        else if (/^<\/a>/i.test(part)) anchorDepth = Math.max(0, anchorDepth - 1);
+        return part;
+      }
+      if (anchorDepth > 0) return part;
+      return part.replace(EMAIL_PATTERN, (email) => `<a href="mailto:${email}">${email}</a>`);
+    })
+    .join('');
+};
+
 const consentDocument = (html) =>
   `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">` +
   `<style>body{font-family:-apple-system,Roboto,sans-serif;font-size:15px;line-height:1.55;color:#1f2937;padding:12px;margin:0}` +
-  `h1,h2,h3,h4{color:#0f172a}a{color:#2563eb}</style></head><body>${html}</body></html>`;
+  `h1,h2,h3,h4{color:#0f172a}a{color:#2563eb}</style></head><body>${autoLinkEmails(html)}</body></html>`;
 
 /** Patient consent: the wording the super admin published is shown (it is html, so in a WebView) and
  * must be accepted - and that acceptance recorded - before the booking continues. */
 export function ConsentStep({ onNext, questionnaireId }) {
+  const navigation = useNavigation();
   const { getBookingConsent, recordConsentAcceptance } = useBooking();
   const [state, setState] = useState({ loading: true, html: '', error: '' });
   const [accepted, setAccepted] = useState(false);
@@ -43,6 +79,32 @@ export function ConsentStep({ onNext, questionnaireId }) {
   }, []);
 
   const isReady = !state.loading && !state.error && Boolean(state.html);
+
+  // Any URL the WebView tries to navigate to past the initial document is a link the patient
+  // tapped inside the admin-published consent text:
+  // - mailto:/tel: -> hand off to the OS (mail/dialer app), since the WebView can't load these.
+  // - a link to our own web app (incl. relative paths like "/terms-and-conditions", resolved via
+  //   source.baseUrl below) -> opens in-app in the shared Legal WebView screen.
+  // - anything else (a third-party link the admin pasted in) -> Linking.openURL, which is the OS's
+  //   own "open the registered app if one is installed, else the device's browser" behavior.
+  const handleShouldStartLoad = useCallback(
+    (request) => {
+      const url = request.url || '';
+      if (url.startsWith('about:') || url.startsWith('data:') || INITIAL_LOAD_URLS.has(url)) return true;
+      if (/^(mailto|tel):/i.test(url)) {
+        Linking.openURL(url).catch(() => toast.error('Could not open the link.'));
+        return false;
+      }
+      const requestOrigin = getOrigin(url);
+      if (requestOrigin && WEB_APP_ORIGIN && requestOrigin === WEB_APP_ORIGIN) {
+        navigation.navigate('LegalWebView', { url, title: resolveLegalTitle(url) });
+      } else {
+        Linking.openURL(url).catch(() => toast.error('Could not open the link.'));
+      }
+      return false;
+    },
+    [navigation],
+  );
 
   const submit = async () => {
     // A patient must never be able to accept wording that failed to load.
@@ -85,7 +147,12 @@ export function ConsentStep({ onNext, questionnaireId }) {
             <SecondaryButton label="Try again" onPress={load} style={soloButtonStyle} />
           </View>
         ) : (
-          <WebView originWhitelist={['*']} source={{ html: consentDocument(state.html) }} style={styles.consentWeb} />
+          <WebView
+            originWhitelist={['*']}
+            source={{ html: consentDocument(state.html), baseUrl: WEB_APP_BASE_URL }}
+            style={styles.consentWeb}
+            onShouldStartLoadWithRequest={handleShouldStartLoad}
+          />
         )}
       </View>
 
@@ -103,8 +170,15 @@ export function ConsentStep({ onNext, questionnaireId }) {
           color={accepted ? adTokens.primary : adTokens.textMuted}
         />
         <Text style={styles.checkText}>
-          I have read and agree to the Terms &amp; Conditions and Privacy Policy, and consent to proceed with appointment
-          booking.
+          I have read and agree to the{' '}
+          <Text style={styles.checkLink} onPress={() => navigation.navigate('LegalWebView', IN_APP_LEGAL_PAGES.termsAndConditions)}>
+            Terms &amp; Conditions
+          </Text>{' '}
+          and{' '}
+          <Text style={styles.checkLink} onPress={() => navigation.navigate('LegalWebView', IN_APP_LEGAL_PAGES.privacyPolicy)}>
+            Privacy Policy
+          </Text>
+          , and consent to proceed with appointment booking.
         </Text>
       </Pressable>
       <ErrorText>{error}</ErrorText>
@@ -383,6 +457,7 @@ const styles = StyleSheet.create({
   consentErrorText: { fontSize: 13.5, color: adTokens.textSecondary, textAlign: 'center' },
   checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 14 },
   checkText: { flex: 1, fontSize: 13.5, color: adTokens.textPrimary, lineHeight: 19 },
+  checkLink: { color: adTokens.primary, fontWeight: '700', textDecorationLine: 'underline' },
   disabled: { opacity: 0.5 },
 
   fieldTitle: { fontSize: 15, fontWeight: '700', color: adTokens.textPrimary },

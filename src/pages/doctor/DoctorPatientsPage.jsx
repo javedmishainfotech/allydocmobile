@@ -5,6 +5,7 @@ import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { usePatients } from '../../hooks/usePatients';
 import { useAuth } from '../../hooks/useAuth';
+import Avatar from '../../components/Avatar';
 import {
   normalizeFreelancerPatient,
   normalizeClinicPatient,
@@ -23,9 +24,7 @@ function PatientRow({ patient, onOpen, onOpenAppointmentHistory, onOpenTreatment
   const isRegistered = patient.profileStatusLabel?.toLowerCase().trim() === 'profile created';
   return (
     <View style={styles.row}>
-      <View style={styles.rowAvatar}>
-        <Text style={styles.rowAvatarText}>{(patient.fullName || 'P').slice(0, 1).toUpperCase()}</Text>
-      </View>
+      <Avatar name={patient.fullName} imageUrl={patient.profilePicture} size={44} />
       <View style={styles.flex1}>
         <Text style={styles.rowName} numberOfLines={1}>
           {patient.fullName}
@@ -373,8 +372,6 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 10,
   },
-  rowAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: adTokens.gray100, alignItems: 'center', justifyContent: 'center' },
-  rowAvatarText: { fontSize: 16, fontWeight: '700', color: adTokens.textSecondary },
   rowName: { fontSize: 14, fontWeight: '700', color: adTokens.textPrimary },
   rowDetail: { fontSize: 12, color: adTokens.textSecondary, marginTop: 2 },
   metaLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 4 },

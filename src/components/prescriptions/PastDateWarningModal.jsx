@@ -6,7 +6,7 @@ import { adTokens } from '../../theme/colors';
 /** Port of web's PastEffectiveDateWarningModal: selected prescriptions whose effective date is in the past must be edited before sending. */
 export default function PastDateWarningModal({ visible, prescriptions, formatDate, onEdit, onClose }) {
   return (
-    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose} statusBarTranslucent>
       <Toast />
       <View style={styles.backdrop}>
         <View style={styles.box}>
