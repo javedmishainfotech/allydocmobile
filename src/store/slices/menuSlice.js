@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import * as menuService from '../../services/menuService';
+import { logoutUser } from './authSlice';
 
 const initialState = {
   status: 'idle', // idle | loading | succeeded | failed
@@ -32,7 +33,15 @@ const menuSlice = createSlice({
       .addCase(fetchMenu.rejected, (state, action) => {
         state.status = 'failed';
         state.error = action.payload || 'Unable to load menu.';
-      });
+      })
+      // Without this, a stale 'succeeded' status (left over from the previous session) survives
+      // logout - on the next login RoleNavigator's loading gate (status === 'idle'/'loading')
+      // gets skipped, so its Stack.Navigator mounts immediately with the OLD user's menu items,
+      // DoctorDashboardPage's mount effect fires and starts navigating before the fresh
+      // fetchMenu() (dispatched a moment later) flips status back to 'loading' and unmounts that
+      // whole subtree out from under it - orphaning the in-flight navigate() and producing
+      // "NAVIGATE action was not handled by any navigator".
+      .addCase(logoutUser.fulfilled, () => initialState);
   },
 });
 

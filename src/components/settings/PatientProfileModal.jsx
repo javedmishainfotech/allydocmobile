@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, View, Text, TextInput, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { Modal, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ActivityIndicator } from 'react-native-paper';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -201,7 +202,10 @@ function PatientProfileForm({ visible, edit = false, data, onClose, onSaved }) {
       const result = await (edit ? updatePatientProfile(formData) : createPatientProfile(formData));
       setSubmitting(false);
       if (!result.success) {
-        toast.error(result.message || 'Unable to save your profile.');
+        // Web (createProfileAction.js) strips this backend validation-error prefix before
+        // showing it - without it the toast reads like a raw .NET model-binding error.
+        const cleanedMessage = result.message?.replace(/^Property:\s*NPI\s+Details:\s*/i, '');
+        toast.error(cleanedMessage || result.message || 'Unable to save your profile.');
         return;
       }
       // Like login, keep every returned field in the persisted session (isFirstVisit flips here).
@@ -221,7 +225,12 @@ function PatientProfileForm({ visible, edit = false, data, onClose, onSaved }) {
       });
       toast.success(result.message || 'Profile saved');
       onSaved?.();
-      onClose();
+      // Web's toast renders at the app root, independent of this form's modal, so closing it
+      // never interrupts the message. RN's Modal opens its own native window, so this form's
+      // local <Toast/> (required to render while the modal is open at all) unmounts the instant
+      // the modal closes, cutting the success toast off mid-display - delaying the close lets it
+      // actually be seen first, matching what the web user sees.
+      setTimeout(onClose, 1200);
     },
   });
 
@@ -345,7 +354,7 @@ function PatientProfileForm({ visible, edit = false, data, onClose, onSaved }) {
   );
 
   return (
-    <KeyboardAvoidingView style={[styles.screen, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
           <Text style={styles.headerTitle}>{edit ? 'Update' : 'Create'} Profile</Text>
           {edit ? (
@@ -360,7 +369,16 @@ function PatientProfileForm({ visible, edit = false, data, onClose, onSaved }) {
           )}
         </View>
 
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 40 + insets.bottom }]} keyboardShouldPersistTaps="handled">
+        {/* Edge-to-edge (always on, Android SDK 58) breaks Android's automatic window resize on
+            keyboard open, so a plain ScrollView never scrolls a focused field clear of the
+            keyboard - Zip Code (the last field before Save) was getting covered by the numeric
+            keypad. KeyboardAwareScrollView (same fix as AuthLayout.jsx) scrolls the focused
+            input into view itself instead. */}
+        <KeyboardAwareScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: 40 + insets.bottom }]}
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={24}
+        >
           <View style={styles.photoBlock}>
             <Pressable onPress={pickPhoto} accessibilityLabel="Choose profile photo">
               <Avatar name={values.fullName || `${values.FirstName} ${values.LastName}`} imageUrl={previewUri} size={108} />
@@ -374,9 +392,6 @@ function PatientProfileForm({ visible, edit = false, data, onClose, onSaved }) {
             {touched.profileImage && errors.profileImage ? <Text style={styles.error}>{errors.profileImage}</Text> : null}
           </View>
 
-          <Field label="Full Name" required>
-            <TextInput style={[styles.input, styles.disabled]} value={values.fullName} editable={false} />
-          </Field>
           <Field label="First Name" required error={err('FirstName')}>{textInput('FirstName')}</Field>
           <Field label="Middle Name" error={err('MiddleName')}>{textInput('MiddleName')}</Field>
           <Field label="Last Name" required error={err('LastName')}>{textInput('LastName')}</Field>
@@ -481,8 +496,8 @@ function PatientProfileForm({ visible, edit = false, data, onClose, onSaved }) {
             {isSubmitting ? <ActivityIndicator size="small" color={adTokens.white} /> : null}
             <Text style={styles.saveText}>Save Profile</Text>
           </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+    </View>
   );
 }
 

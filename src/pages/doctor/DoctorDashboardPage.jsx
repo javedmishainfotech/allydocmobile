@@ -15,6 +15,7 @@ import PendingRequestDetailsModal from '../../components/PendingRequestDetailsMo
 import DoctorProfileModal from '../../components/settings/DoctorProfileModal';
 import { useDockInset } from '../../navigation/DockInsetContext';
 import { IDP_GATED_ROLES } from '../../utils/idpStatus';
+import { navigateWhenReady } from '../../utils/navigateWhenReady';
 
 // Web: checkAndRedirectToIdp() redirects for any of these three mid-flow statuses - "not_started"
 // gets the full block screen instead (see checkIdpRestriction below), and "idpsuccess" needs no
@@ -309,11 +310,10 @@ export default function DoctorDashboardPage() {
       // IdentityProofing is registered from the dynamic, menu-driven `pushedItems` list in
       // RoleNavigator.jsx (unlike IdpRestriction, which is static JSX) - calling navigate() in
       // the very same tick this effect runs can beat React Navigation's commit of that screen
-      // into its route table ("NAVIGATE action was not handled by any navigator"). Deferring one
-      // frame gives it time to settle without changing anything else about the flow.
-      requestAnimationFrame(() => {
-        navigation.navigate('IdentityProofing', { autoResume: true });
-      });
+      // into its route table ("NAVIGATE action was not handled by any navigator"). A single
+      // deferred frame isn't always enough, so this waits until the route is actually
+      // registered (retrying across frames) before navigating.
+      navigateWhenReady(navigation, 'IdentityProofing', { autoResume: true });
     }
   };
 

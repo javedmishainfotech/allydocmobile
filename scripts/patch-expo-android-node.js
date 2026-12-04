@@ -16,6 +16,7 @@ function resolveNodeBinary() {
     process.env.NODE_BINARY,
     '/usr/local/bin/node',
     '/opt/homebrew/bin/node',
+    process.env.ProgramFiles ? path.join(process.env.ProgramFiles, 'nodejs', 'node.exe') : null,
   ].filter(Boolean);
 
   for (const candidate of candidates) {
@@ -27,7 +28,11 @@ function resolveNodeBinary() {
   return process.execPath || 'node';
 }
 
-const NODE = resolveNodeBinary();
+// Kotlin/Groovy/Gradle-Kotlin-DSL string literals only treat backslash as an
+// escape character, so a raw Windows path (e.g. from process.execPath) breaks
+// compilation with "Unsupported escape sequence". Forward slashes work fine in
+// File()/exec() on Windows too, so normalize before splicing into source.
+const NODE = resolveNodeBinary().replace(/\\/g, '/');
 
 const TARGETS = [
   // Expo autolinking / settings

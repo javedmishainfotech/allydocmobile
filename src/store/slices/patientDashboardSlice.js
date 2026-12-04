@@ -23,6 +23,14 @@ export const fetchPatientAppointmentHistory = createAsyncThunk(
   'patientDashboard/fetchAppointments',
   async ({ patientId, silent = false }, { rejectWithValue }) => {
     const result = await patientDashboardService.getPatientAppointmentHistory(patientId);
+    // Backend reports "no appointments yet" the same way it reports a real failure
+    // (status: false), via message "Data Not Found" - treat that one case as an empty list
+    // instead of a blocking error. Matches web (PatientAppointmentHistory.js), which only
+    // applies a response when status+data are both truthy and otherwise just leaves its own
+    // list empty, surfacing nothing but a transient toast.
+    if (!result.success && /data not found/i.test(result.message || '')) {
+      return { silent, appointments: [] };
+    }
     if (!result.success || !Array.isArray(result.data)) {
       return rejectWithValue({ silent, message: result.message || 'Unable to load appointments.' });
     }

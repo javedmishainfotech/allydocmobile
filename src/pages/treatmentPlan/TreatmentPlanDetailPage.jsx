@@ -371,7 +371,13 @@ export default function TreatmentPlanDetailPage() {
     loadRecording(false);
   }, [isPatient, appointmentId, loadRecording]);
 
-  const doseSpotPatientId = actionMeta?.doseSpotId;
+  // Web (DoctorTreatmentDetail.jsx's effectiveDoseSpotPatientId) reads this off
+  // appointmentDetails - the TreatmentPlanDetails response (`detail` here), fetched for every
+  // role including the patient - not off the staff-only action-meta endpoint, which is never
+  // fetched for a patient at all (see the effect above) and left this always undefined for one,
+  // silently disabling their "View prescription" action.
+  const doseSpotPatientId =
+    detail?.doseSpotPatitentId ?? detail?.doseSpotPatientId ?? detail?.dosepotid ?? actionMeta?.doseSpotId;
   const [pharmacyReload, setPharmacyReload] = useState(0);
   useFocusEffect(
     useCallback(() => {
@@ -1105,7 +1111,9 @@ export default function TreatmentPlanDetailPage() {
                 pharmacies={pharmacies}
                 actions={
                   isPatient
-                    ? null
+                    ? // Web (patientPrescriptionTableActions) only gives the patient a read-only
+                      // "View prescription" action - no delete/cancel, those stay clinician-only.
+                      { canView: Boolean(rxId(rx)) && Boolean(doseSpotPatientId), onView: () => openRxDetail(rx) }
                     : {
                         canView: Boolean(rxId(rx)) && Boolean(doseSpotPatientId),
                         canDelete: canPrescribe && canDeleteRx(rx),
@@ -1153,6 +1161,18 @@ export default function TreatmentPlanDetailPage() {
         </Card>
       ) : null}
 
+      {/* Web opens the same read-only prescription detail modal from a patient's "View" action
+          as it does from a doctor's, so this isn't gated behind isPatient like the rest below. */}
+      <PrescriptionDetailModal
+        visible={rxDetail.open}
+        loading={rxDetail.loading}
+        data={rxDetail.data}
+        pharmacy={rxDetail.pharmacy}
+        pharmacyLoading={rxDetail.pharmacyLoading}
+        drugNames={drugNames}
+        onClose={() => setRxDetail({ open: false, loading: false, data: null, pharmacy: null, pharmacyLoading: false })}
+      />
+
       {!isPatient ? (
         <>
           <ConfirmationModal
@@ -1165,15 +1185,6 @@ export default function TreatmentPlanDetailPage() {
             isSubmitting={isConfirmSubmitting}
             onClose={() => setConfirmType(null)}
             onConfirm={confirmType === 'cancelled' ? handleCancel : handleMarkComplete}
-          />
-          <PrescriptionDetailModal
-            visible={rxDetail.open}
-            loading={rxDetail.loading}
-            data={rxDetail.data}
-            pharmacy={rxDetail.pharmacy}
-            pharmacyLoading={rxDetail.pharmacyLoading}
-            drugNames={drugNames}
-            onClose={() => setRxDetail({ open: false, loading: false, data: null, pharmacy: null, pharmacyLoading: false })}
           />
           <PrescriptionActionModal
             visible={rxAction.open}

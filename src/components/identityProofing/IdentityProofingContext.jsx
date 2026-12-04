@@ -173,7 +173,12 @@ export function IdentityProofingProvider({ children, drawerNavigation }) {
 
     if (lower === 'pending' || lower === 'idpsuccess' || lower === 'idperror') {
       await updateIdpStatus(statusFromDoseSpot, true);
-      await updateIdpStepCount(0, true);
+      // Only reset the step-resume counter on a terminal outcome (success/error) -
+      // "pending" just means DoseSpot hasn't finished reviewing yet, so the clinician
+      // may still have unfinished steps 1/2 to resume into.
+      if (lower !== 'pending') {
+        await updateIdpStepCount(0, true);
+      }
       return `IDP status updated: ${statusFromDoseSpot}`;
     }
     if (isKnownTfaStatus(lower)) {
