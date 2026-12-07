@@ -884,7 +884,7 @@ export default function TreatmentPlanDetailPage() {
               {actionMeta.isCancelVisible ? (
                 <Pressable style={styles.dangerButton} onPress={() => setConfirmType('cancelled')}>
                   <Feather name="x" size={14} color={adTokens.white} />
-                  <Text style={styles.actionButtonText}>Cancel</Text>
+                  <Text style={styles.actionButtonText}>Cancel Appointment</Text>
                 </Pressable>
               ) : null}
               {actionMeta.isRescheduleVisible && canSeeReschedule ? (

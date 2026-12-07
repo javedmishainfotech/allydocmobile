@@ -35,8 +35,14 @@ export const store = configureStore({
     getDefaultMiddleware({
       // uploadChatImages' onProgress callback is intentionally non-serializable (a progress
       // reporter, not state) - everything else still gets the default serializability check.
+      // profileSlice's createPatientProfile/updatePatientProfile thunks need the same treatment:
+      // file uploads (profile image, licence file, qualifications) need multipart, not JSON, so
+      // their arg is `{ formData: <FormData instance> }` (useProfile.js wraps it before
+      // dispatching) - ignored by nested path, same as onProgress, rather than by full action
+      // type, so the rest of each action (and the state tree - profileSlice has no extraReducers
+      // at all, so nothing ever lands in state from these anyway) still gets checked normally.
       serializableCheck: {
-        ignoredActionPaths: ['meta.arg.onProgress'],
+        ignoredActionPaths: ['meta.arg.onProgress', 'meta.arg.formData'],
       },
       // Dev-only: deep-freezes and diffs the ENTIRE state tree on every single dispatch to catch
       // accidental mutations. With 30 slices now in the store (the service->slice->hook retrofit),

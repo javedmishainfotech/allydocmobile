@@ -15,7 +15,8 @@ const SIGNALR_URL = process.env.ALLYDOC_SIGNALR_URL || 'https://allydocsignalrap
 
 // The web app's own hosting domain (src/constants/legalLinks.js) - where Terms & Conditions,
 // Privacy Policy, Contact Us, FAQ and Refund Policy are served from, opened in-app via WebView.
-const WEB_APP_BASE_URL = process.env.ALLYDOC_WEB_APP_BASE_URL || 'https://allydoc-app-dev.digitalnoticeboard.biz';
+const WEB_APP_BASE_URL =
+  process.env.ALLYDOC_WEB_APP_BASE_URL || 'https://allydoc-app-dev.digitalnoticeboard.biz';
 
 module.exports = {
   ...appJson,

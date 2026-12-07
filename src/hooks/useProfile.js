@@ -12,13 +12,15 @@ import {
 export function useProfile() {
   const dispatch = useDispatch();
 
+  // Wrapped in an object (not the raw FormData) so the store's serializableCheck can ignore it
+  // by nested path (`meta.arg.formData`) instead of by whole action type - see store/index.js.
   const createProfile = useCallback(
-    (formData) => dispatch(createPatientProfile(formData)).unwrap(),
+    (formData) => dispatch(createPatientProfile({ formData })).unwrap(),
     [dispatch],
   );
 
   const updateProfile = useCallback(
-    (formData) => dispatch(updatePatientProfile(formData)).unwrap(),
+    (formData) => dispatch(updatePatientProfile({ formData })).unwrap(),
     [dispatch],
   );
 

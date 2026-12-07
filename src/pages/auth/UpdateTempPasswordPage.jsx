@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { useFormik } from 'formik';
 import { updatePasswordValidationSchema } from '../../utils/validationSchema';
+import { submitFormikTouchingErrors } from '../../utils/formikSubmit';
 import { useAuth } from '../../hooks/useAuth';
 import { colors } from '../../theme/colors';
 import { toast } from '../../utils/toast';
@@ -74,7 +75,7 @@ export default function UpdateTempPasswordPage() {
 
         <AuthButton
           label="Update password"
-          onPress={formik.handleSubmit}
+          onPress={() => submitFormikTouchingErrors(formik)}
           loading={isSubmitting}
           disabled={isSubmitting || !formik.isValid}
         />

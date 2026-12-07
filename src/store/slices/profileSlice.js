@@ -10,12 +10,12 @@ const initialState = {};
 
 export const createPatientProfile = createAsyncThunk(
   'profile/createPatientProfile',
-  (formData) => profileService.createPatientProfile(formData),
+  ({ formData }) => profileService.createPatientProfile(formData),
 );
 
 export const updatePatientProfile = createAsyncThunk(
   'profile/updatePatientProfile',
-  (formData) => profileService.updatePatientProfile(formData),
+  ({ formData }) => profileService.updatePatientProfile(formData),
 );
 
 export const createDoctorProfile = createPatientProfile;

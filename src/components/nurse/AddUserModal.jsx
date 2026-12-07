@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, View, Text, TextInput, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { Modal, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ActivityIndicator } from 'react-native-paper';
 import Toast from 'react-native-toast-message';
 import { Feather } from '@expo/vector-icons';
@@ -7,6 +8,7 @@ import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import { useAuth } from '../../hooks/useAuth';
 import { useUserManagement } from '../../hooks/useUserManagement';
+import { submitFormikTouchingErrors } from '../../utils/formikSubmit';
 import { toast } from '../../utils/toast';
 import { adTokens } from '../../theme/colors';
 import { useBottomSafeSpacing } from '../../hooks/useBottomSafeSpacing';
@@ -92,7 +94,7 @@ export default function AddUserModal({ visible, isDoctor, isDoctorAdmin = false,
       statusBarTranslucent
     >
       <Toast />
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: 16 + bottomSafe }]}>
           <View style={styles.header}>
             <View>
@@ -106,7 +108,7 @@ export default function AddUserModal({ visible, isDoctor, isDoctorAdmin = false,
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={styles.body}>
+          <KeyboardAwareScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" bottomOffset={24}>
             <Field label="First name" required error={formik.touched.firstName && formik.errors.firstName}>
               <TextInput
                 style={styles.input}
@@ -177,7 +179,7 @@ export default function AddUserModal({ visible, isDoctor, isDoctorAdmin = false,
               </View>
               <Text style={styles.checkboxLabel}>Mark as WhatsApp Number</Text>
             </Pressable>
-          </ScrollView>
+          </KeyboardAwareScrollView>
 
           <View style={styles.footer}>
             <Pressable style={[styles.footerButton, styles.cancelButton]} onPress={handleClose} disabled={formik.isSubmitting}>
@@ -185,14 +187,14 @@ export default function AddUserModal({ visible, isDoctor, isDoctorAdmin = false,
             </Pressable>
             <Pressable
               style={[styles.footerButton, styles.submitButton, formik.isSubmitting && styles.disabledButton]}
-              onPress={formik.handleSubmit}
+              onPress={() => submitFormikTouchingErrors(formik)}
               disabled={formik.isSubmitting}
             >
               {formik.isSubmitting ? <ActivityIndicator size={14} color={adTokens.white} /> : <Text style={styles.submitButtonText}>Add</Text>}
             </Pressable>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

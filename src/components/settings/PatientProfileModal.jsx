@@ -12,6 +12,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useProfile } from '../../hooks/useProfile';
 import { useIdentityProofingApi } from '../../hooks/useIdentityProofingApi';
 import { getPatientProfileValidationSchema } from '../../utils/validationSchema';
+import { submitFormikTouchingErrors } from '../../utils/formikSubmit';
 import { getItem, setItem } from '../../utils/storage';
 import { localDateOnlyToApiString, formatDateLabel } from '../../utils/dateOnly';
 import { IdpSelectField } from '../identityProofing/IdpUi';
@@ -234,7 +235,7 @@ function PatientProfileForm({ visible, edit = false, data, onClose, onSaved }) {
     },
   });
 
-  const { values, errors, touched, setFieldValue, setFieldTouched, handleSubmit, isSubmitting } = formik;
+  const { values, errors, touched, setFieldValue, setFieldTouched, isSubmitting } = formik;
 
   // Reset the form-only state each time the modal opens.
   useEffect(() => {
@@ -492,7 +493,7 @@ function PatientProfileForm({ visible, edit = false, data, onClose, onSaved }) {
           </Field>
           <Field label="Zipcode" required error={err('zipCode')}>{textInput('zipCode', { keyboardType: 'number-pad' })}</Field>
 
-          <Pressable style={[styles.save, isSubmitting && styles.saveOff]} onPress={handleSubmit} disabled={isSubmitting}>
+          <Pressable style={[styles.save, isSubmitting && styles.saveOff]} onPress={() => submitFormikTouchingErrors(formik)} disabled={isSubmitting}>
             {isSubmitting ? <ActivityIndicator size="small" color={adTokens.white} /> : null}
             <Text style={styles.saveText}>Save Profile</Text>
           </Pressable>

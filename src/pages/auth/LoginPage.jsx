@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFormik } from 'formik';
 import { loginValidationSchema } from '../../utils/validationSchema';
+import { submitFormikTouchingErrors } from '../../utils/formikSubmit';
 import { useAuth } from '../../hooks/useAuth';
 import { useOrg } from '../../hooks/useOrg';
 import { colors } from '../../theme/colors';
@@ -166,6 +167,7 @@ export default function LoginPage({ navigation }) {
             onChangeText={(text) => {
               if (text.length >= EMAIL_MAX_LENGTH) setEmailLengthError(EMAIL_MAX_LENGTH_MSG);
               else setEmailLengthError('');
+              if (accountDisabledMessage) dismissAccountDisabled();
               formik.handleChange('email')(text);
             }}
             onBlur={formik.handleBlur('email')}
@@ -183,6 +185,7 @@ export default function LoginPage({ navigation }) {
             onChangeText={(text) => {
               if (text.length >= PASSWORD_MAX_LENGTH) setPasswordLengthError(PASSWORD_MAX_LENGTH_MSG);
               else setPasswordLengthError('');
+              if (accountDisabledMessage) dismissAccountDisabled();
               formik.handleChange('password')(text);
             }}
             onBlur={formik.handleBlur('password')}
@@ -200,7 +203,7 @@ export default function LoginPage({ navigation }) {
 
           <AuthButton
             label={`Log in as ${info.label}`}
-            onPress={formik.handleSubmit}
+            onPress={() => submitFormikTouchingErrors(formik)}
             loading={isSubmitting}
             disabled={isSubmitting || !formik.isValid}
           />

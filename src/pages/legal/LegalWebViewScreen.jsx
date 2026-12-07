@@ -119,6 +119,7 @@ export default function LegalWebViewScreen({ route, navigation }) {
     (request) => {
       const requestOrigin = getOrigin(request.url);
       if (!pageOrigin || !requestOrigin || requestOrigin === pageOrigin) return true;
+      console.log(`[LegalWebView] external redirect: ${request.url} (page origin: ${pageOrigin})`);
       Linking.openURL(request.url).catch(() => {});
       return false;
     },

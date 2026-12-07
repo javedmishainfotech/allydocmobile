@@ -17,25 +17,31 @@ export const WEB_APP_BASE_URL =
 // Opened in-app via WebView (src/pages/legal/LegalWebViewScreen.jsx) - every page in this
 // list, including Contact Us/FAQ/Refund Policy, stays inside the app rather than handing off
 // to the device browser.
+//
+// `?embedded=1`: these pages are web's own public marketing routes, sharing its LandingPage
+// Header (Login/Sign Up/Book Appointment - meant for an anonymous website visitor) - showing
+// that same header to an already-logged-in app user made no sense (tapping "Book Appointment"
+// even bounced out to the device's own browser). This flag tells Header.jsx it's being loaded
+// inside the app's WebView so it can hide those action buttons and show only the page content.
 export const IN_APP_LEGAL_PAGES = {
   termsAndConditions: {
     title: 'Terms & Conditions',
-    url: `${WEB_APP_BASE_URL}/terms-and-conditions`,
+    url: `${WEB_APP_BASE_URL}/terms-and-conditions?embedded=1`,
   },
   privacyPolicy: {
     title: 'Privacy Policy',
-    url: `${WEB_APP_BASE_URL}/privacy-policy`,
+    url: `${WEB_APP_BASE_URL}/privacy-policy?embedded=1`,
   },
   contactUs: {
     title: 'Contact Us',
-    url: `${WEB_APP_BASE_URL}/Contact-us`, // exact casing from routes.jsx
+    url: `${WEB_APP_BASE_URL}/Contact-us?embedded=1`, // exact casing from routes.jsx
   },
   faq: {
     title: 'FAQ',
-    url: `${WEB_APP_BASE_URL}/faq`,
+    url: `${WEB_APP_BASE_URL}/faq?embedded=1`,
   },
   refundPolicy: {
     title: 'Refund Policy',
-    url: `${WEB_APP_BASE_URL}/refund-policy`,
+    url: `${WEB_APP_BASE_URL}/refund-policy?embedded=1`,
   },
 };

@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useNotifications } from '../../hooks/useNotifications';
 import { timeAgo, notificationVisual, cleanNotificationMessage } from '../../utils/notificationUtils';
+import { isDoseSpotApiNotification, processDoseSpotEvent } from '../../utils/doseSpotEventProcessor';
 import { adTokens } from '../../theme/colors';
 import { useDockInset } from '../../navigation/DockInsetContext';
 import SegmentedTabs from '../../components/ui/SegmentedTabs';
@@ -26,8 +27,18 @@ const TONE_COLORS = {
 
 function NotificationRow({ notification, onPress }) {
   const isUnread = !notification.isRead;
-  const visual = notificationVisual(notification.message, notification.notificationType);
+  const isDoseSpot = isDoseSpotApiNotification(notification);
+  // Web hardcodes the "Pharmacy" category/icon for every DoseSpot-sourced row (BellNotificationItem's
+  // categoryLabel="Pharmacy") instead of guessing it from the (now human-formatted) title text, which
+  // for something like "Clinician Confirmed" wouldn't match the pharmacy keyword regex at all.
+  const visual = isDoseSpot ? notificationVisual('dosespot') : notificationVisual(notification.message, notification.notificationType);
   const tone = TONE_COLORS[visual.tone] || adTokens.textSecondary;
+
+  const processed = isDoseSpot ? processDoseSpotEvent(notification) : null;
+  const mainMessage = processed
+    ? `${processed.title}${processed.patientId ? ` - ${processed.patientId}` : ''}`
+    : cleanNotificationMessage(notification.message);
+  const parts = processed?.summaryParts;
 
   return (
     <Pressable
@@ -46,7 +57,21 @@ function NotificationRow({ notification, onPress }) {
           <Text style={styles.rowCategory}>{visual.label}</Text>
           {notification.time ? <Text style={styles.rowTime}>{timeAgo(notification.time)}</Text> : null}
         </View>
-        <Text style={styles.rowMessage}>{cleanNotificationMessage(notification.message)}</Text>
+        <Text style={[styles.rowMessage, isUnread && styles.rowMessageUnread]}>{mainMessage}</Text>
+        {parts ? (
+          <View style={styles.rowSubWrap}>
+            {parts.prefix ? <Text style={styles.rowSub}>{parts.prefix}</Text> : null}
+            {parts.statusPhrase ? <Text style={styles.rowSub}>{parts.statusPhrase} </Text> : null}
+            {parts.statusLabel ? (
+              <View style={styles.statusBadge}>
+                <Text style={styles.statusBadgeText}>{parts.statusLabel}</Text>
+              </View>
+            ) : null}
+            {parts.suffix ? <Text style={styles.rowSub}>{parts.suffix}</Text> : null}
+          </View>
+        ) : processed?.summary ? (
+          <Text style={styles.rowSub}>{processed.summary}</Text>
+        ) : null}
       </View>
       {isUnread ? <View style={styles.unreadDot} /> : null}
     </Pressable>
@@ -227,5 +252,10 @@ const styles = StyleSheet.create({
   rowCategory: { fontSize: 11, fontWeight: '700', color: adTokens.textMuted, textTransform: 'uppercase', letterSpacing: 0.3 },
   rowTime: { fontSize: 11, color: adTokens.textMuted },
   rowMessage: { fontSize: 13.5, color: adTokens.textPrimary, lineHeight: 19, marginTop: 2 },
+  rowMessageUnread: { fontWeight: '700' },
+  rowSubWrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 2 },
+  rowSub: { fontSize: 12, color: adTokens.textSecondary, lineHeight: 17 },
+  statusBadge: { paddingVertical: 1, paddingHorizontal: 8, borderRadius: 999, backgroundColor: adTokens.primaryLight, marginRight: 4 },
+  statusBadgeText: { fontSize: 11, fontWeight: '700', color: adTokens.primaryDark },
   unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: adTokens.primary, marginTop: 6 },
 });

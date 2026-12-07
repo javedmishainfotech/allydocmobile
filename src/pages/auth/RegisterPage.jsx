@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFormik } from 'formik';
 import { signUpValidationSchema, clinicSetupValidationSchema } from '../../utils/validationSchema';
+import { submitFormikTouchingErrors } from '../../utils/formikSubmit';
 import { useRegister } from '../../hooks/useRegister';
 import { useForgotPassword } from '../../hooks/useForgotPassword';
 import { useIdentityProofingApi } from '../../hooks/useIdentityProofingApi';
@@ -272,7 +273,7 @@ export default function RegisterPage({ navigation, route }) {
 
       <AuthButton
         label={activeTab === 'patient' ? `Sign Up as ${info.label}` : 'Next'}
-        onPress={formik.handleSubmit}
+        onPress={() => submitFormikTouchingErrors(formik)}
         loading={submitting}
         disabled={submitting}
       />
@@ -502,7 +503,7 @@ function ClinicSetupStep({ onBack, onSubmit, submitting }) {
       />
       {text('primaryFax', 'Primary Fax', 'printer', { props: { maxLength: 25 } })}
 
-      <AuthButton label="Continue" onPress={formik.handleSubmit} loading={submitting} disabled={submitting} />
+      <AuthButton label="Continue" onPress={() => submitFormikTouchingErrors(formik)} loading={submitting} disabled={submitting} />
     </>
   );
 }

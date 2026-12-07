@@ -13,6 +13,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useProfile } from '../../hooks/useProfile';
 import { useIdentityProofingApi } from '../../hooks/useIdentityProofingApi';
 import { getDoctorProfileValidationSchema } from '../../utils/validationSchema';
+import { submitFormikTouchingErrors } from '../../utils/formikSubmit';
 import { setItem } from '../../utils/storage';
 import { localDateOnlyToApiString, formatDateLabel } from '../../utils/dateOnly';
 import { IdpSelectField } from '../identityProofing/IdpUi';
@@ -250,7 +251,7 @@ function DoctorProfileForm({ visible, edit = false, data, onClose, onSaved }) {
     },
   });
 
-  const { values, errors, touched, setFieldValue, setFieldTouched, handleSubmit, isSubmitting } = formik;
+  const { values, errors, touched, setFieldValue, setFieldTouched, isSubmitting } = formik;
 
   useEffect(() => {
     if (visible) {
@@ -521,7 +522,7 @@ function DoctorProfileForm({ visible, edit = false, data, onClose, onSaved }) {
             </Field>
           ) : null}
 
-          <Pressable style={[styles.save, isSubmitting && styles.saveOff]} onPress={handleSubmit} disabled={isSubmitting}>
+          <Pressable style={[styles.save, isSubmitting && styles.saveOff]} onPress={() => submitFormikTouchingErrors(formik)} disabled={isSubmitting}>
             {isSubmitting ? <ActivityIndicator size="small" color={adTokens.white} /> : null}
             <Text style={styles.saveText}>Save Profile</Text>
           </Pressable>
