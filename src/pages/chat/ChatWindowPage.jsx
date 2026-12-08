@@ -157,7 +157,8 @@ export default function ChatWindowPage() {
     <KeyboardAvoidingView
       style={styles.flex1}
       behavior="padding"
-      keyboardVerticalOffset={90}
+      automaticOffset
+      keyboardVerticalOffset={0}
     >
       {connectionError ? (
         <View style={styles.connError}>

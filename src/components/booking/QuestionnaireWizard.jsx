@@ -3,6 +3,7 @@ import { Modal, View, Text, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { useBooking } from '../../hooks/useBooking';
+import { useSettings } from '../../hooks/useSettings';
 import {
   ACTION_TYPES,
   BOOKING_BEHAVIOR,
@@ -16,12 +17,39 @@ import {
 } from '../../utils/questionnaire/questionnaireTypes';
 import { validateAnswer } from '../../utils/questionnaire/questionnaireValidation';
 import { mapAnswersToLegacyPayload, formatLegacyAnswerString } from '../../utils/questionnaire/mapAnswersToLegacyPayload';
+import { localDateOnlyToApiString } from '../../utils/dateOnly';
 import QuestionRenderer from './QuestionInputs';
 import { ButtonRow, Card, DangerButton, LoadingBlock, PrimaryButton, SecondaryButton, StepHeader, soloButtonStyle } from './BookingUi';
 import { toast } from '../../utils/toast';
 import { adTokens } from '../../theme/colors';
 
 const getSymptomTypeId = (symptom) => (Array.isArray(symptom) ? symptom[0]?.symtomTypeId : symptom?.symtomTypeId);
+
+// Neither question below has a dedicated flag in the admin-configured question model (they're just
+// free text an admin wrote), so they're detected by type + wording, then pre-filled from the
+// patient's own profile instead of asked blank. Port of the web's QuestionnaireWizard.jsx.
+const isDobQuestion = (question) =>
+  question?.questionType === 'date' && /date\s*of\s*birth/i.test(question?.question || '');
+
+const isGenderQuestion = (question) =>
+  question?.questionType === 'single_choice' && /gender/i.test(question?.question || '');
+
+/** ISO/date-ish value -> "YYYY-MM-DD" for the Date question input, or "" if invalid/missing. */
+const toDateInputValue = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime()) || date.getFullYear() <= 1900) return '';
+  return localDateOnlyToApiString(date);
+};
+
+const slugify = (value) => String(value || '').trim().toLowerCase().replace(/\s+/g, '-').replace(/\//g, '-');
+
+/** Match the profile's gender string to one of this question's admin-configured options. */
+const findGenderAnswer = (question, gender) => {
+  const slug = slugify(gender);
+  if (!slug) return null;
+  return (question?.answers || []).find((answer) => answer.value === slug || slugify(answer.answer) === slug) || null;
+};
 
 /** A centred card over a dimmed backdrop - the web's block / warning / review dialogs. */
 function OutcomeDialog({ icon, tone, title, message, children }) {
@@ -70,6 +98,7 @@ export default function QuestionnaireWizard({
   resumeSavedAnswers,
 }) {
   const { getQuestionnaire, savePatientQuestionnaire, saveQuestionnaireAnswer } = useBooking();
+  const { getUserDetails } = useSettings();
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [loadedQuestionnaireId, setLoadedQuestionnaireId] = useState(null);
@@ -81,6 +110,24 @@ export default function QuestionnaireWizard({
   const [settings, setSettings] = useState(() => normalizeSettings(null));
   const [warning, setWarning] = useState(null); // a warning the patient must acknowledge
   const [reviewMessage, setReviewMessage] = useState(null); // assessment done, provider reviews first
+  // Patient's own date of birth / gender, fetched once to pre-fill/lock the DOB and gender
+  // confirmation questions below - null until loaded (or if the profile has none on file).
+  const [patientDob, setPatientDob] = useState(null);
+  const [patientGender, setPatientGender] = useState(null);
+
+  useEffect(() => {
+    if (!patientId) return;
+    getUserDetails(patientId)
+      .then((result) => {
+        if (!result.success) return;
+        const dob = result.data?.dateOfBirth;
+        if (dob) setPatientDob(toDateInputValue(dob));
+        const gender = result.data?.gender;
+        if (gender) setPatientGender(gender);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [patientId]);
 
   useEffect(() => {
     const symptomTypeId = getSymptomTypeId(symptomList);
@@ -145,6 +192,30 @@ export default function QuestionnaireWizard({
     setAnswers((prev) => ({ ...prev, [questionId]: { ...prev[questionId], ...nextValue } }));
     setFieldError('');
   };
+
+  // Pre-fill the DOB/gender confirmation questions from the patient's profile as soon as both the
+  // question and the profile value are available, rather than making the patient retype something
+  // already on file. Only fills them in when unanswered, so a resumed autosaved answer is never
+  // clobbered.
+  useEffect(() => {
+    if (!currentQuestion || currentAnswer?.answerText) return;
+
+    if (isDobQuestion(currentQuestion) && patientDob) {
+      handleAnswerChange(currentQuestion.questionId, { answerId: null, answerText: patientDob });
+      return;
+    }
+
+    if (isGenderQuestion(currentQuestion) && patientGender) {
+      const matchedAnswer = findGenderAnswer(currentQuestion, patientGender);
+      if (matchedAnswer) {
+        handleAnswerChange(currentQuestion.questionId, {
+          answerId: matchedAnswer.answerId,
+          answerText: matchedAnswer.answer,
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentQuestion, patientDob, patientGender]);
 
   const submitQuestionnaire = async (endComments) => {
     const payload = mapAnswersToLegacyPayload({
