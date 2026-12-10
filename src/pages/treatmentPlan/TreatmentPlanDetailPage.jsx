@@ -266,12 +266,12 @@ export default function TreatmentPlanDetailPage() {
   const isNurse = roleName === 'nurse';
   const isDoctorAdmin = roleName === 'doctor admin';
   const userType = String(profile?.userType || '').toLowerCase().trim();
-  // Web: showRescheduleButton excludes a freelancer "doctor" and a clinic "doctor admin" even when
-  // the backend flag is on - only doctor-sub / clinic doctor / hospital roles see this button.
+  // Web: showRescheduleButton excludes a freelancer "doctor" even when the backend flag is on.
+  // Clinic Admin (doctor admin + clinic) is allowed to reschedule here too.
   const canSeeReschedule =
     !isPatient &&
     !isNurse &&
-    !((roleName === 'doctor admin' && userType === 'clinic') || (roleName === 'doctor' && userType === 'freelancer'));
+    !(roleName === 'doctor' && userType === 'freelancer');
   // Prescribing (the "core flow" - see docs/PROGRESS.md) is doctor / doctor-sub only, same as who can
   // edit SOAP notes - doctor admin and nurse are read-only for clinical actions on this screen.
   const canPrescribe = !isPatient && !isDoctorAdmin && !isNurse;

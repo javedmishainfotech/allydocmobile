@@ -88,14 +88,10 @@ function SectionListCard({ title, subtitle, loading, emptyText, items, selectedI
  * detail panel as a bottom sheet instead of a fixed third column - same
  * sections/data/actions, mobile-appropriate layout.
  *
- * Reschedule is intentionally not built: AllyDocReactApp explicitly hides the
- * Reschedule button for the freelancer doctor variant (the only variant this
- * app currently supports), so there is nothing to port for it yet.
- *
- * Chat/Call/Video (same visibility flags as web) are handled by the shared
- * `AppointmentDetailSheet` below - Chat opens the real SignalR chat room, Call/
- * Video push the real Daily.co `VideoCall` screen, same as every other list
- * that reuses this sheet (Dashboard, Appointments, Treatment Plan detail).
+ * Reschedule, Cancel Appointment, Mark as Complete and Chat/Call/Video (same visibility
+ * flags as web) are all handled by the shared `AppointmentDetailSheet` below - Chat opens
+ * the real SignalR chat room, Call/Video push the real Daily.co `VideoCall` screen, same
+ * as every other list that reuses this sheet (Dashboard, Appointments, Treatment Plan detail).
  */
 export default function DoctorManageAppointmentsPage() {
   const dockInset = useDockInset();

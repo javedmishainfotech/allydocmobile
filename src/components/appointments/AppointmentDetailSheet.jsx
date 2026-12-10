@@ -36,13 +36,8 @@ export default function AppointmentDetailSheet({ appointmentId, onClose, onChang
   const { profile } = useAuth();
   const { createChatRoom } = useChat();
   const { getAppointmentDetails } = usePendingRequestDetails();
-  const { markAppointmentComplete } = useManageAppointments();
+  const { markAppointmentComplete, cancelAppointment } = useManageAppointments();
   const roleName = (profile?.roleName || '').toLowerCase().trim();
-  const userType = (profile?.userType || '').toLowerCase().trim();
-  // Web's showRescheduleButton: excludes a freelancer "doctor" and a clinic "doctor admin" even
-  // when the backend's own isRescheduleVisible flag is true.
-  const canSeeReschedule =
-    !((roleName === 'doctor admin' && userType === 'clinic') || (roleName === 'doctor' && userType === 'freelancer'));
   const navigation = useNavigation();
   const [isChatLoading, setIsChatLoading] = useState(false);
 
@@ -52,8 +47,10 @@ export default function AppointmentDetailSheet({ appointmentId, onClose, onChang
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [isQuestionnaireModalOpen, setIsQuestionnaireModalOpen] = useState(false);
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+  const [confirmationType, setConfirmationType] = useState('completed');
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
   const [completeRemarks, setCompleteRemarks] = useState('');
+  const [cancelReason, setCancelReason] = useState('');
   const [isSubmitLoader, setIsSubmitLoader] = useState(false);
 
   const loadDetails = useCallback(async (id) => {
@@ -83,6 +80,23 @@ export default function AppointmentDetailSheet({ appointmentId, onClose, onChang
     } catch {
       // handled below by re-enabling the button; a toast isn't shown here because the web
       // confirmation modal itself doesn't surface one either - it just stays open to retry.
+    } finally {
+      setIsSubmitLoader(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!appointmentDetails) return;
+    setIsSubmitLoader(true);
+    try {
+      await cancelAppointment(appointmentDetails.appointmentId, cancelReason);
+      setIsConfirmationModalOpen(false);
+      setCancelReason('');
+      setAppointmentDetails(null);
+      onClose();
+      onChanged?.();
+    } catch {
+      // Same as handleComplete: stays open to retry, no extra toast here.
     } finally {
       setIsSubmitLoader(false);
     }
@@ -175,13 +189,15 @@ export default function AppointmentDetailSheet({ appointmentId, onClose, onChang
 
                   {(appointmentDetails.isMarkAsCompleteVisible ||
                     appointmentDetails.isTreatmentPlanVisible ||
-                    (appointmentDetails.isRescheduleVisible && canSeeReschedule)) ? (
+                    appointmentDetails.isRescheduleVisible ||
+                    appointmentDetails.isCancelVisible) ? (
                     <View style={styles.detailActionsRow}>
                       {appointmentDetails.isMarkAsCompleteVisible ? (
                         <Pressable
                           style={styles.successButton}
                           onPress={() => {
                             setCompleteRemarks('');
+                            setConfirmationType('completed');
                             setIsConfirmationModalOpen(true);
                           }}
                         >
@@ -201,10 +217,23 @@ export default function AppointmentDetailSheet({ appointmentId, onClose, onChang
                           <Text style={styles.actionButtonText}>Treatment Plan</Text>
                         </Pressable>
                       ) : null}
-                      {appointmentDetails.isRescheduleVisible && canSeeReschedule ? (
+                      {appointmentDetails.isRescheduleVisible ? (
                         <Pressable style={styles.secondaryButton} onPress={() => setIsRescheduleOpen(true)}>
                           <MaterialCommunityIcons name="calendar-sync-outline" size={14} color={adTokens.primaryDark} />
                           <Text style={styles.secondaryButtonText}>Reschedule</Text>
+                        </Pressable>
+                      ) : null}
+                      {appointmentDetails.isCancelVisible ? (
+                        <Pressable
+                          style={styles.dangerButton}
+                          onPress={() => {
+                            setCancelReason('');
+                            setConfirmationType('cancelled');
+                            setIsConfirmationModalOpen(true);
+                          }}
+                        >
+                          <MaterialCommunityIcons name="close-circle-outline" size={14} color={colors.white} />
+                          <Text style={styles.actionButtonText}>Cancel Appointment</Text>
                         </Pressable>
                       ) : null}
                     </View>
@@ -350,12 +379,14 @@ export default function AppointmentDetailSheet({ appointmentId, onClose, onChang
 
       <ConfirmationModal
         visible={isConfirmationModalOpen}
-        type="completed"
+        type={confirmationType}
+        cancelReason={cancelReason}
+        onChangeCancelReason={setCancelReason}
         remarks={completeRemarks}
         onChangeRemarks={setCompleteRemarks}
         isSubmitting={isSubmitLoader}
         onClose={() => setIsConfirmationModalOpen(false)}
-        onConfirm={handleComplete}
+        onConfirm={confirmationType === 'cancelled' ? handleCancel : handleComplete}
       />
 
       <RescheduleModal
@@ -431,6 +462,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   secondaryButtonText: { color: adTokens.primaryDark, fontWeight: '700', fontSize: 12.5 },
+  dangerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: adTokens.danger,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+  },
 
   commGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
   commButton: {

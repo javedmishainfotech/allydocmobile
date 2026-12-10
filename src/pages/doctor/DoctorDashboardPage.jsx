@@ -411,28 +411,31 @@ export default function DoctorDashboardPage() {
       </Text>
       <Text style={styles.subtitle}>Manage your practice, patients, and appointments securely.</Text>
 
-      <View style={styles.badgeRow}>
-        <Pressable
-          style={[styles.idpBadge, isIdpComplete ? styles.idpBadgeSuccess : styles.idpBadgeWarning]}
-          disabled={isIdpComplete}
-          onPress={() => navigation.navigate('IdentityProofing')}
-        >
-          <MaterialCommunityIcons name="shield-check-outline" size={13} color={isIdpComplete ? adTokens.successDark : adTokens.warningDark} />
-          <Text style={[styles.idpBadgeText, { color: isIdpComplete ? adTokens.successDark : adTokens.warningDark }]}>
-            {isIdpComplete ? 'IDP Verified' : 'IDP Pending'}
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.idpBadge, isTfaComplete ? styles.idpBadgeSuccess : styles.idpBadgeWarning]}
-          disabled={isTfaComplete}
-          onPress={() => navigation.navigate('IdentityProofing')}
-        >
-          <MaterialCommunityIcons name="shield-check-outline" size={13} color={isTfaComplete ? adTokens.successDark : adTokens.warningDark} />
-          <Text style={[styles.idpBadgeText, { color: isTfaComplete ? adTokens.successDark : adTokens.warningDark }]}>
-            {isTfaComplete ? 'TFA Verified' : 'TFA Pending'}
-          </Text>
-        </Pressable>
-      </View>
+      {/* Web: index.jsx hides both badges for doctor admin (Clinic Admin) - IDP/TFA don't apply to that role. */}
+      {roleName !== 'doctor admin' && (
+        <View style={styles.badgeRow}>
+          <Pressable
+            style={[styles.idpBadge, isIdpComplete ? styles.idpBadgeSuccess : styles.idpBadgeWarning]}
+            disabled={isIdpComplete}
+            onPress={() => navigation.navigate('IdentityProofing')}
+          >
+            <MaterialCommunityIcons name="shield-check-outline" size={13} color={isIdpComplete ? adTokens.successDark : adTokens.warningDark} />
+            <Text style={[styles.idpBadgeText, { color: isIdpComplete ? adTokens.successDark : adTokens.warningDark }]}>
+              {isIdpComplete ? 'IDP Verified' : 'IDP Pending'}
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.idpBadge, isTfaComplete ? styles.idpBadgeSuccess : styles.idpBadgeWarning]}
+            disabled={isTfaComplete}
+            onPress={() => navigation.navigate('IdentityProofing')}
+          >
+            <MaterialCommunityIcons name="shield-check-outline" size={13} color={isTfaComplete ? adTokens.successDark : adTokens.warningDark} />
+            <Text style={[styles.idpBadgeText, { color: isTfaComplete ? adTokens.successDark : adTokens.warningDark }]}>
+              {isTfaComplete ? 'TFA Verified' : 'TFA Pending'}
+            </Text>
+          </Pressable>
+        </View>
+      )}
 
       <View style={styles.statsGrid}>
         <StatCard icon="calendar-check-outline" label="Visits for Today" value={analytics.totalVisit} variant="primary" />
