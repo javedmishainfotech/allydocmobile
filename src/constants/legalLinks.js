@@ -10,6 +10,10 @@ import Constants from 'expo-constants';
  * domain, which is a different host - see src/api/client.js) - read from the
  * ALLYDOC_WEB_APP_BASE_URL env var (app.config.js -> expo-constants), same
  * as apiBaseUrl/paymentUrl/signalRUrl, falling back to the known default.
+ * Do not set that env var to a local dev server (e.g. "http://localhost:5173")
+ * for an on-device/emulator build - "localhost" there means the device itself,
+ * not your machine, so every legal link (Terms, Privacy, Contact Us, FAQ,
+ * Refund Policy) would fail to load.
  */
 export const WEB_APP_BASE_URL =
   Constants.expoConfig?.extra?.webAppBaseUrl || 'https://allydoc-app-dev.digitalnoticeboard.biz';

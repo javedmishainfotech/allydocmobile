@@ -300,20 +300,22 @@ export default function DoctorDashboardPage() {
     // block/redirect gate below, so it doubles as the refresh for everyone else too.
     if (idpStatus) updateProfileState({ idpStatus });
     setIdpRestrictionOpen(idpStatus === 'not_started');
-    // Web: checkAndRedirectToIdp() - once IDP has actually been started (or errored out) but
-    // hasn't succeeded yet, the Dashboard sends the doctor straight back into the flow instead of
-    // leaving them on the Dashboard with just a status badge. autoResume tells the Identity
-    // Proofing screen to resume at the right step (idpStepCount 1 -> step 3, 2 -> step 4) via
-    // IdentityProofingContext's startFlow(), instead of its normal "always open on overview"
-    // behavior for a manual menu tap.
-    if (IDP_RESUME_STATUSES.has(idpStatus)) {
+    // Web: checkAndRedirectToIdp() branches on idpStepCount FIRST, not idpStatus - a step-jump
+    // (autoResume) only happens when the doctor actually has unfinished progress (step 1 or 2
+    // signed). Otherwise (idpStepCount 0 - a fresh "started", a "pending" DoseSpot review, or an
+    // "idperror" the doctor hasn't retried) it just sends them to the Identity Proofing Overview,
+    // same as a manual menu tap - it does NOT force them straight back into Step 1.
+    const storedStepCount = parseInt((await getItem('idpStepCount').catch(() => null)) || '0', 10) || 0;
+    const shouldRedirect = storedStepCount === 1 || storedStepCount === 2 || IDP_RESUME_STATUSES.has(idpStatus);
+    if (shouldRedirect) {
       // IdentityProofing is registered from the dynamic, menu-driven `pushedItems` list in
       // RoleNavigator.jsx (unlike IdpRestriction, which is static JSX) - calling navigate() in
       // the very same tick this effect runs can beat React Navigation's commit of that screen
       // into its route table ("NAVIGATE action was not handled by any navigator"). A single
       // deferred frame isn't always enough, so this waits until the route is actually
       // registered (retrying across frames) before navigating.
-      navigateWhenReady(navigation, 'IdentityProofing', { autoResume: true });
+      const autoResume = storedStepCount === 1 || storedStepCount === 2;
+      navigateWhenReady(navigation, 'IdentityProofing', { autoResume });
     }
   };
 

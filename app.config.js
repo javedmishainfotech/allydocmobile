@@ -15,6 +15,8 @@ const SIGNALR_URL = process.env.ALLYDOC_SIGNALR_URL || 'https://allydocsignalrap
 
 // The web app's own hosting domain (src/constants/legalLinks.js) - where Terms & Conditions,
 // Privacy Policy, Contact Us, FAQ and Refund Policy are served from, opened in-app via WebView.
+// Do not point this at a local dev server (e.g. "http://localhost:5173") - "localhost" means the
+// device/emulator itself, not your machine, so every legal link would fail to load on-device.
 const WEB_APP_BASE_URL =
   process.env.ALLYDOC_WEB_APP_BASE_URL || 'https://allydoc-app-dev.digitalnoticeboard.biz';
 
